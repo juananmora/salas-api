@@ -14,7 +14,12 @@ export const createStore = ({ maxReservations = 1000 } = {}) => {
   return {
     listRooms: () => rooms.map((room) => ({ ...room })),
     findRoom: (id) => rooms.find((room) => room.id === id) ?? null,
-    listReservationsByDate: (date) => reservations.filter((reservation) => reservation.date === date),
+    // Sin roomId devuelve las reservas de todas las salas del día; con él, solo las de esa sala.
+    listReservationsByDate: (date, roomId) =>
+      reservations.filter(
+        (reservation) =>
+          reservation.date === date && (roomId === undefined || reservation.roomId === roomId),
+      ),
     // Intervalo abierto: una reserva que acaba a las 10:00 no choca con otra que empieza a las 10:00.
     hasOverlap: ({ roomId, date, startTime, endTime }) =>
       reservations.some(
