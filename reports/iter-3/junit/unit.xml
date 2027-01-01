@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="health and version" time="0.015491" classname="test"/>
+	<testcase name="GET /rooms lists the three sample rooms" time="0.001178" classname="test"/>
+	<testcase name="GET /rooms/:id answers the room in the same shape as the list (AC-01, AC-02)" time="0.001849" classname="test"/>
+	<testcase name="GET /rooms/:id for an unknown room answers 404 with a Spanish error and code (AC-03)" time="0.000874" classname="test"/>
+	<testcase name="GET /rooms/:id with an empty or malformed id answers 404 and never 500 (AC-04, AC-05)" time="0.003741" classname="test"/>
+	<testcase name="errors without a code keep their body: only room-not-found carries one (AC-06)" time="0.001038" classname="test"/>
+	<testcase name="findRoom returns a copy, so callers cannot change the store" time="0.000079" classname="test"/>
+	<testcase name="a valid reservation is created and shows on its day" time="0.004196" classname="test"/>
+	<testcase name="GET /reservations lists that day across all rooms" time="0.003530" classname="test"/>
+	<testcase name="GET /reservations with roomId lists only that room on that day (AC-01, AC-03)" time="0.003338" classname="test"/>
+	<testcase name="GET /reservations with roomId answers 200 and [] when the room has no reservations that day (AC-02)" time="0.001494" classname="test"/>
+	<testcase name="GET /reservations without a valid date answers 400 with a message for each case" time="0.005842" classname="test"/>
+	<testcase name="GET /reservations with an unknown roomId answers 404 with a Spanish error (AC-04)" time="0.000496" classname="test"/>
+	<testcase name="GET /reservations with an empty roomId answers 400 and is not read as no filter (AC-05)" time="0.001614" classname="test"/>
+	<testcase name="GET /reservations with roomId still requires a valid date (AC-06)" time="0.001254" classname="test"/>
+	<testcase name="an invalid date is answered before an unknown roomId (AC-07)" time="0.000862" classname="test"/>
+	<testcase name="POST /reservations with bad data answers 400 and stores nothing" time="0.003901" classname="test"/>
+	<testcase name="malformed JSON in POST /reservations answers 400" time="0.000571" classname="test"/>
+	<testcase name="a body over 10 KB answers 400 and stores nothing" time="0.001129" classname="test"/>
+	<testcase name="POST /reservations for an unknown room answers 404 and stores nothing" time="0.000983" classname="test"/>
+	<testcase name="an overlapping reservation in the same room answers 409 and is not stored" time="0.001888" classname="test"/>
+	<testcase name="consecutive reservations and same hour in other rooms are accepted" time="0.001640" classname="test"/>
+	<testcase name="DELETE removes the reservation and frees its hour" time="0.001925" classname="test"/>
+	<testcase name="DELETE of an unknown id answers 404" time="0.000569" classname="test"/>
+	<testcase name="errors 400, 404 and 405 carry a JSON error body" time="0.001173" classname="test"/>
+	<testcase name="every response carries the CORS origin header, whatever the method and status" time="0.002385" classname="test"/>
+	<testcase name="OPTIONS answers 204 with the allowed methods and headers" time="0.000339" classname="test"/>
+	<testcase name="a full store answers 503 and keeps nothing (AC-20)" time="0.001944" classname="test"/>
+	<testcase name="isValidDate accepts real YYYY-MM-DD dates only" time="0.000382" classname="test"/>
+	<testcase name="isValidTime accepts 00:00 to 23:59 in 24 h format only" time="0.000060" classname="test"/>
+	<testcase name="parseReservation returns only the reservation fields, or an error" time="0.000514" classname="test"/>
+	<testcase name="roomId and reservedBy have a maximum length (AC-19)" time="0.000092" classname="test"/>
+	<!-- tests 32 -->
+	<!-- suites 0 -->
+	<!-- pass 32 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 152.797443 -->
+</testsuites>

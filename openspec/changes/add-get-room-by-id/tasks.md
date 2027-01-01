@@ -30,9 +30,9 @@ Iteración: iter-3
 
 ## 4. Verificación de integración
 
-- [ ] 4.1 Ejecutar `npm test` completo: todo verde y cobertura de línea ≥ 80 % (RF-01, RF-02, RF-03, RNF-02)
+- [x] 4.1 Ejecutar `npm test` completo: todo verde y cobertura de línea ≥ 80 % (RF-01, RF-02, RF-03, RNF-02)
   - Verificación: salida de `npm test` con el resumen de cobertura pegada en el informe de QA
-- [ ] 4.2 Revisar el diff: solo `src/server.js`, `src/store.js`, `test/server.test.js`, `README.md` y `openspec/`; `package.json` sin cambios en `dependencies` (RNF-01)
+- [x] 4.2 Revisar el diff: solo `src/server.js`, `src/store.js`, `test/server.test.js`, `README.md` y `openspec/`; `package.json` sin cambios en `dependencies` (RNF-01)
   - Verificación: `git diff --stat` y `git diff -- package.json`
 
 ## Workflow follow-up
