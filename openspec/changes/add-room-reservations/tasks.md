@@ -5,31 +5,31 @@ Iteración: iter-1
 
 ## 1. Datos y validación
 
-- [ ] 1.1 Crear `src/store.js` con las tres salas de ejemplo y el almacén de reservas en memoria, con ids generados por el servidor (RF-01, RNF-01, RNF-03)
+- [x] 1.1 Crear `src/store.js` con las tres salas de ejemplo y el almacén de reservas en memoria, con ids generados por el servidor (RF-01, RNF-01, RNF-03)
   - Verificación: test de `GET /rooms` devuelve tres salas con `id`, `name` y `capacity` (AC-01)
-- [ ] 1.2 Crear `src/validation.js` con los validadores de fecha real, `HH:MM` de 00:00 a 23:59, campos de la reserva y `endTime` posterior a `startTime` (RF-02, RF-03, RNF-03)
+- [x] 1.2 Crear `src/validation.js` con los validadores de fecha real, `HH:MM` de 00:00 a 23:59, campos de la reserva y `endTime` posterior a `startTime` (RF-02, RF-03, RNF-03)
   - Verificación: tests unitarios de `src/validation.js` para `2027-02-30`, `24:00`, campo ausente y `endTime` ≤ `startTime` (AC-03, AC-05, AC-16)
-- [ ] 1.3 Implementar la comprobación de solape con intervalo abierto, por sala y fecha (RF-03)
+- [x] 1.3 Implementar la comprobación de solape con intervalo abierto, por sala y fecha (RF-03)
   - Verificación: tests de solape (AC-07) y de consecutivas y salas distintas (AC-08)
 
 ## 2. API HTTP
 
-- [ ] 2.1 Implementar `GET /rooms`, `GET /reservations?date=`, `POST /reservations` y `DELETE /reservations/{id}` en `src/server.js`, y retirar `/api/rooms` (RF-01, RF-02, RF-03, RF-04)
+- [x] 2.1 Implementar `GET /rooms`, `GET /reservations?date=`, `POST /reservations` y `DELETE /reservations/{id}` en `src/server.js`, y retirar `/api/rooms` (RF-01, RF-02, RF-03, RF-04)
   - Verificación: tests AC-01, AC-02, AC-04, AC-09 y AC-10
-- [ ] 2.2 Aplicar el orden 400, después 404 de sala y después 409 de solape en `POST /reservations`, sin guardar nunca una reserva rechazada (RF-03)
+- [x] 2.2 Aplicar el orden 400, después 404 de sala y después 409 de solape en `POST /reservations`, sin guardar nunca una reserva rechazada (RF-03)
   - Verificación: tests AC-05, AC-06 y AC-07, con una consulta posterior del día que confirme que la reserva rechazada no aparece
-- [ ] 2.3 Responder errores con `{ error }` en español para 400, 404 y 405, y 400 ante JSON malformado (RF-05, RNF-03)
+- [x] 2.3 Responder errores con `{ error }` en español para 400, 404 y 405, y 400 ante JSON malformado (RF-05, RNF-03)
   - Verificación: tests AC-11 y AC-17
-- [ ] 2.4 Añadir CORS a todas las respuestas y responder `OPTIONS` con 204 y cabeceras de métodos y de `Content-Type` (RF-06)
+- [x] 2.4 Añadir CORS a todas las respuestas y responder `OPTIONS` con 204 y cabeceras de métodos y de `Content-Type` (RF-06)
   - Verificación: tests AC-12 y AC-13
-- [ ] 2.5 Mantener `GET /health` y `GET /version` sin cambios (health-check)
+- [x] 2.5 Mantener `GET /health` y `GET /version` sin cambios (health-check)
   - Verificación: los tests existentes de health y version pasan sin modificar sus expectativas
 
 ## 3. Tests
 
-- [ ] 3.1 Reescribir `test/server.test.js` para las rutas nuevas y los casos AC-01 a AC-17 (RNF-02)
+- [x] 3.1 Reescribir `test/server.test.js` para las rutas nuevas y los casos AC-01 a AC-17 (RNF-02)
   - Verificación: `npm test` pasa
-- [ ] 3.2 Comprobar que la cobertura de línea es de al menos 80 % (RNF-02)
+- [x] 3.2 Comprobar que la cobertura de línea es de al menos 80 % (RNF-02)
   - Verificación: `reports/lcov.info` muestra LH/LF ≥ 0,80
 
 ## 4. Documentación, contrato y despliegue

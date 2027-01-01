@@ -10,28 +10,177 @@ before(async () => {
 });
 after(() => app.close());
 
-const get = async (path, init) => {
+const request = async (path, init) => {
   const response = await fetch(`${base}${path}`, init);
-  return { status: response.status, body: await response.json() };
+  const text = await response.text();
+  return { status: response.status, headers: response.headers, text, body: text ? JSON.parse(text) : null };
 };
+
+const get = (path) => request(path);
+const post = (path, payload) =>
+  request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+// Cada test usa su propia fecha para que el estado compartido de la app no interfiera entre tests.
+const booking = (date, fields = {}) => ({
+  roomId: 'room-1',
+  date,
+  startTime: '10:00',
+  endTime: '11:00',
+  reservedBy: 'Ana',
+  ...fields,
+});
 
 test('health and version', async () => {
   assert.deepEqual((await get('/health')).body, { status: 'ok' });
   assert.deepEqual((await get('/version')).body, { version: 'v1.0.0', environment: 'test' });
 });
 
-test('lists them', async () => {
-  const { status, body } = await get('/api/rooms');
+test('GET /rooms lists the three sample rooms', async () => {
+  const { status, body } = await get('/rooms');
   assert.equal(status, 200);
-  assert.ok(body['rooms'].length);
+  assert.equal(body.length, 3);
+  for (const room of body) {
+    assert.equal(typeof room.id, 'string');
+    assert.equal(typeof room.name, 'string');
+    assert.equal(typeof room.capacity, 'number');
+  }
 });
 
-test('one by id, 404 otherwise', async () => {
-  assert.equal((await get('/api/rooms/first')).body.name, 'First');
-  assert.equal((await get('/api/rooms/nope')).status, 404);
-  assert.equal((await get('/nope')).status, 404);
+test('a valid reservation is created and shows on its day', async () => {
+  const date = '2027-03-01';
+  const created = await post('/reservations', booking(date, { id: 'client-chosen' }));
+  assert.equal(created.status, 201);
+  assert.notEqual(created.body.id, 'client-chosen');
+  assert.equal(typeof created.body.id, 'string');
+  assert.deepEqual(
+    { roomId: created.body.roomId, date: created.body.date, startTime: created.body.startTime, endTime: created.body.endTime, reservedBy: created.body.reservedBy },
+    { roomId: 'room-1', date, startTime: '10:00', endTime: '11:00', reservedBy: 'Ana' },
+  );
+
+  const day = await get(`/reservations?date=${date}`);
+  assert.equal(day.status, 200);
+  assert.deepEqual(day.body, [created.body]);
 });
 
-test('only GET is accepted', async () => {
-  assert.equal((await get('/api/rooms', { method: 'POST' })).status, 405);
+test('GET /reservations lists that day across all rooms', async () => {
+  const date = '2027-03-02';
+  await post('/reservations', booking(date, { roomId: 'room-1' }));
+  await post('/reservations', booking(date, { roomId: 'room-3', startTime: '12:00', endTime: '13:00' }));
+  const { status, body } = await get(`/reservations?date=${date}`);
+  assert.equal(status, 200);
+  assert.deepEqual(body.map((reservation) => reservation.roomId).sort(), ['room-1', 'room-3']);
+  assert.deepEqual((await get('/reservations?date=2027-03-03')).body, []);
+});
+
+test('GET /reservations without a valid date answers 400', async () => {
+  for (const path of ['/reservations', '/reservations?date=2027-02-30', '/reservations?date=10-03-2027']) {
+    const { status, body } = await get(path);
+    assert.equal(status, 400, path);
+    assert.equal(typeof body.error, 'string');
+  }
+});
+
+test('POST /reservations with bad data answers 400 and stores nothing', async () => {
+  const date = '2027-03-04';
+  const cases = [
+    { ...booking(date), reservedBy: undefined },
+    booking(date, { startTime: '24:00' }),
+    booking(date, { endTime: '9:00' }),
+    booking(date, { startTime: '11:00', endTime: '10:00' }),
+    booking(date, { endTime: '10:00' }),
+    booking('2027-02-30'),
+    booking(date, { roomId: 42 }),
+    [booking(date)],
+  ];
+  for (const payload of cases) {
+    const { status, body } = await post('/reservations', payload);
+    assert.equal(status, 400, JSON.stringify(payload));
+    assert.equal(typeof body.error, 'string');
+  }
+  assert.deepEqual((await get(`/reservations?date=${date}`)).body, []);
+});
+
+test('malformed JSON in POST /reservations answers 400', async () => {
+  const { status, body } = await request('/reservations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"roomId": ',
+  });
+  assert.equal(status, 400);
+  assert.equal(typeof body.error, 'string');
+});
+
+test('POST /reservations for an unknown room answers 404 and stores nothing', async () => {
+  const date = '2027-03-05';
+  const { status, body } = await post('/reservations', booking(date, { roomId: 'room-404' }));
+  assert.equal(status, 404);
+  assert.equal(typeof body.error, 'string');
+  assert.deepEqual((await get(`/reservations?date=${date}`)).body, []);
+});
+
+test('an overlapping reservation in the same room answers 409 and is not stored', async () => {
+  const date = '2027-03-06';
+  assert.equal((await post('/reservations', booking(date))).status, 201);
+  const overlap = await post('/reservations', booking(date, { startTime: '10:30', endTime: '11:30' }));
+  assert.equal(overlap.status, 409);
+  assert.equal(typeof overlap.body.error, 'string');
+  const day = await get(`/reservations?date=${date}`);
+  assert.equal(day.body.length, 1);
+  assert.equal(day.body[0].startTime, '10:00');
+});
+
+test('consecutive reservations and same hour in other rooms are accepted', async () => {
+  const date = '2027-03-07';
+  assert.equal((await post('/reservations', booking(date, { startTime: '09:00', endTime: '10:00' }))).status, 201);
+  assert.equal((await post('/reservations', booking(date, { startTime: '10:00', endTime: '11:00' }))).status, 201);
+  assert.equal((await post('/reservations', booking(date, { roomId: 'room-2', startTime: '10:00', endTime: '11:00' }))).status, 201);
+  assert.equal((await get(`/reservations?date=${date}`)).body.length, 3);
+});
+
+test('DELETE removes the reservation and frees its hour', async () => {
+  const date = '2027-03-08';
+  const created = (await post('/reservations', booking(date))).body;
+  const deleted = await request(`/reservations/${created.id}`, { method: 'DELETE' });
+  assert.equal(deleted.status, 204);
+  assert.equal(deleted.text, '');
+  assert.deepEqual((await get(`/reservations?date=${date}`)).body, []);
+  assert.equal((await post('/reservations', booking(date))).status, 201);
+});
+
+test('DELETE of an unknown id answers 404', async () => {
+  const { status, body } = await request('/reservations/does-not-exist', { method: 'DELETE' });
+  assert.equal(status, 404);
+  assert.equal(typeof body.error, 'string');
+});
+
+test('errors 400, 404 and 405 carry a JSON error body', async () => {
+  const unknownRoute = await get('/api/rooms');
+  assert.equal(unknownRoute.status, 404);
+  assert.equal(typeof unknownRoute.body.error, 'string');
+
+  const wrongMethod = await request('/rooms', { method: 'POST' });
+  assert.equal(wrongMethod.status, 405);
+  assert.equal(typeof wrongMethod.body.error, 'string');
+
+  const wrongMethodOnHealth = await request('/health', { method: 'DELETE' });
+  assert.equal(wrongMethodOnHealth.status, 405);
+});
+
+test('every response carries the CORS origin header', async () => {
+  for (const response of [await get('/rooms'), await get('/reservations'), await get('/nope')]) {
+    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  }
+});
+
+test('OPTIONS answers 204 with the allowed methods and headers', async () => {
+  const preflight = await request('/reservations', { method: 'OPTIONS' });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.text, '');
+  assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+  assert.equal(preflight.headers.get('access-control-allow-methods'), 'GET, POST, DELETE, OPTIONS');
+  assert.equal(preflight.headers.get('access-control-allow-headers'), 'Content-Type');
 });

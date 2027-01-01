@@ -1,24 +1,106 @@
 import { createServer } from 'node:http';
-import { findItem, items } from './items.js';
+import { createStore } from './store.js';
+import { isValidDate, parseReservation } from './validation.js';
+
+const cors = { 'Access-Control-Allow-Origin': '*' };
 
 const send = (res, status, body) => {
   res.writeHead(status, {
+    ...cors,
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
     'X-Content-Type-Options': 'nosniff',
   });
   res.end(JSON.stringify(body));
 };
 
-export const createApp = ({ version = '0.0.0', environment = 'local' } = {}) =>
-  createServer((req, res) => {
-    const { pathname } = new URL(req.url, 'http://localhost');
-    if (req.method !== 'GET') return send(res, 405, { error: 'method not allowed' });
-    if (pathname === '/health') return send(res, 200, { status: 'ok' });
-    if (pathname === '/version') return send(res, 200, { version, environment });
-    if (pathname === '/api/rooms') return send(res, 200, { 'rooms': items });
-    const match = /^\/api\/rooms\/([a-z0-9-]+)$/.exec(pathname);
-    const item = match ? findItem(match[1]) : null;
-    if (item) return send(res, 200, item);
-    return send(res, 404, { error: 'not found' });
+const sendError = (res, status, error) => send(res, status, { error });
+
+const sendPreflight = (res) => {
+  res.writeHead(204, {
+    ...cors,
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  });
+  res.end();
+};
+
+const readJson = (req) =>
+  new Promise((resolve) => {
+    let raw = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk) => {
+      raw += chunk;
+    });
+    req.on('end', () => {
+      try {
+        resolve({ value: JSON.parse(raw) });
+      } catch {
+        resolve({ error: 'El cuerpo debe ser JSON válido.' });
+      }
+    });
+  });
+
+const listReservations = (req, res, url, store) => {
+  const date = url.searchParams.get('date');
+  if (!isValidDate(date)) {
+    return sendError(res, 400, 'La fecha es obligatoria: usa el formato YYYY-MM-DD y una fecha real.');
+  }
+  return send(res, 200, store.listReservationsByDate(date));
+};
+
+// Orden de validación: 400 (datos), después 404 (sala) y por último 409 (solape). Nada se guarda si falla.
+const createReservation = async (req, res, url, store) => {
+  const body = await readJson(req);
+  if (body.error) return sendError(res, 400, body.error);
+  const parsed = parseReservation(body.value);
+  if (parsed.error) return sendError(res, 400, parsed.error);
+  if (!store.findRoom(parsed.value.roomId)) return sendError(res, 404, 'La sala indicada no existe.');
+  if (store.hasOverlap(parsed.value)) {
+    return sendError(res, 409, 'La sala ya está reservada en ese horario.');
+  }
+  return send(res, 201, store.addReservation(parsed.value));
+};
+
+const removeReservation = (req, res, id, store) => {
+  if (!store.removeReservation(id)) return sendError(res, 404, 'No existe ninguna reserva con ese id.');
+  res.writeHead(204, cors);
+  res.end();
+};
+
+const routeFor = (pathname, { version, environment, store }) => {
+  const reservationId = /^\/reservations\/([^/]+)$/.exec(pathname)?.[1];
+  if (reservationId !== undefined) {
+    return { DELETE: (req, res) => removeReservation(req, res, reservationId, store) };
+  }
+  switch (pathname) {
+    case '/health':
+      return { GET: (req, res) => send(res, 200, { status: 'ok' }) };
+    case '/version':
+      return { GET: (req, res) => send(res, 200, { version, environment }) };
+    case '/rooms':
+      return { GET: (req, res) => send(res, 200, store.listRooms()) };
+    case '/reservations':
+      return {
+        GET: (req, res, url) => listReservations(req, res, url, store),
+        POST: (req, res, url) => createReservation(req, res, url, store),
+      };
+    default:
+      return null;
+  }
+};
+
+export const createApp = ({ version = '0.0.0', environment = 'local', store = createStore() } = {}) =>
+  createServer(async (req, res) => {
+    try {
+      if (req.method === 'OPTIONS') return sendPreflight(res);
+      const url = new URL(req.url, 'http://localhost');
+      const handlers = routeFor(url.pathname, { version, environment, store });
+      if (!handlers) return sendError(res, 404, 'Ruta no encontrada.');
+      const handler = handlers[req.method];
+      if (!handler) return sendError(res, 405, 'Método no permitido en esta ruta.');
+      return await handler(req, res, url);
+    } catch (error) {
+      console.error(error);
+      if (!res.headersSent) sendError(res, 500, 'Error interno del servidor.');
+    }
   });
