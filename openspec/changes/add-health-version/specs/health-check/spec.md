@@ -16,7 +16,7 @@ The API SHALL answer `GET /health` with status 200 and the body `{"status":"ok",
 
 - **WHEN** a client asks `GET /health` and `APP_VERSION` is `1.2.3`
 - **THEN** it answers 200 with `{"status":"ok","version":"1.2.3"}`
-- Validación: `test/server.test.js`, test «health and version» (se amplía con `APP_VERSION=1.2.3`).
+- Validación: `test/server.test.js`, test «health version uses APP_VERSION» (nuevo).
 
 #### Scenario: AC-02 The version falls back to the default
 
@@ -28,7 +28,7 @@ The API SHALL answer `GET /health` with status 200 and the body `{"status":"ok",
 
 ### Requirement: RF-02 Health version matches the version endpoint
 
-The API SHALL report in `GET /health` the same `version` as `GET /version`, SHALL NOT include `environment` in the body of `GET /health`, and SHALL keep answering `DELETE /health` with 405 and a JSON error body.
+The API SHALL report in `GET /health` the same `version` as `GET /version`, SHALL NOT include `environment` or any secret or server path in the body of `GET /health`, and SHALL keep answering `DELETE /health` with 405 and a JSON error body.
 
 #### Scenario: AC-03 The health version equals the version endpoint
 
@@ -46,7 +46,13 @@ The API SHALL report in `GET /health` the same `version` as `GET /version`, SHAL
 
 - **WHEN** a client sends `DELETE /health`
 - **THEN** it answers 405 with a JSON body `{"error": "..."}`
-- Validación: `test/server.test.js`, test «health and version» (hoy solo comprueba el 405; se añade la comprobación del cuerpo JSON).
+- Validación: `test/server.test.js`, test «health DELETE is refused with a JSON error» (nuevo).
+
+#### Scenario: AC-08 The health response exposes no secrets or server paths
+
+- **WHEN** a client asks `GET /health`
+- **THEN** the body contains only the fields `status` and `version`, with no secret values (tokens, keys, passwords, connection strings) and no server file-system paths
+- Validación: `test/server.test.js`, test «health and version» (`deepEqual` sobre el cuerpo completo cubre la ausencia de secretos y rutas).
 
 ### Requirement: RNF-01 Minimal change with tests
 
