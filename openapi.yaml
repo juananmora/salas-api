@@ -17,12 +17,17 @@ paths:
                 items: { $ref: '#/components/schemas/Room' }
   /reservations:
     get:
-      summary: Reservas de un día, de todas las salas
+      summary: Reservas de un día, de todas las salas o de una
       parameters:
         - name: date
           in: query
           required: true
           schema: { type: string, format: date, example: '2027-03-10' }
+        - name: roomId
+          in: query
+          required: false
+          description: Devuelve solo las reservas de esa sala
+          schema: { type: string }
       responses:
         '200':
           description: Array de reservas de ese día
@@ -32,6 +37,8 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Reservation' }
         '400':
+          $ref: '#/components/responses/Error'
+        '404':
           $ref: '#/components/responses/Error'
     post:
       summary: Crear una reserva

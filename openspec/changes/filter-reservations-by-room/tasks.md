@@ -24,16 +24,16 @@ Iteración: iter-2
 
 ## 4. Documentación
 
-- [ ] 4.1 Actualizar `README.md` (tabla de rutas) y `openapi.yaml` (parámetro opcional `roomId` y respuesta 404 de `GET /reservations`) (RF-01, RF-03, RF-04)
+- [x] 4.1 Actualizar `README.md` (tabla de rutas) y `openapi.yaml` (parámetro opcional `roomId` y respuesta 404 de `GET /reservations`) (RF-01, RF-03, RF-04)
   - Verificación: inspección del diff; no hay parser YAML en el entorno, así que `openapi.yaml` se revisa a mano y se deja dicho en el informe
 
 ## 5. Verificación de integración
 
-- [ ] 5.1 Recorrer con `npm start` y curl `GET /reservations`: sin `roomId`, con sala válida, con `roomId` vacío, con sala inexistente y con fecha inválida más `roomId` (RF-01 a RF-05)
+- [x] 5.1 Recorrer con `npm start` y curl `GET /reservations`: sin `roomId`, con sala válida, con `roomId` vacío, con sala inexistente y con fecha inválida más `roomId` (RF-01 a RF-05)
   - Verificación: salida de curl con los códigos 200, 200, 400, 404 y 400 pegada en el informe
-- [ ] 5.2 Comprobar que no se añaden dependencias y que el código tocado está solo en `src/server.js` y `src/store.js` (RNF-01)
+- [x] 5.2 Comprobar que no se añaden dependencias y que el código tocado está solo en `src/server.js` y `src/store.js` (RNF-01)
   - Verificación: `package.json` sin cambios en `dependencies` y `git diff --stat` sin código fuera de esos dos ficheros
-- [ ] 5.3 Validar la spec del cambio con `openspec validate filter-reservations-by-room --strict` (todos los requisitos)
+- [x] 5.3 Validar la spec del cambio con `openspec validate filter-reservations-by-room --strict` (todos los requisitos)
   - Verificación: salida del comando sin errores; si `openspec` no está disponible, se revisa el formato a mano y se deja dicho
 
 ## Workflow follow-up
