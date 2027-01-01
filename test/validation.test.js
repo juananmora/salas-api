@@ -27,3 +27,11 @@ test('parseReservation returns only the reservation fields, or an error', () => 
   assert.match(parseReservation({ ...valid, endTime: '10:00' }).error, /posterior/);
   assert.match(parseReservation(null).error, /objeto JSON/);
 });
+
+test('roomId and reservedBy have a maximum length (AC-19)', () => {
+  const booking = { roomId: 'room-1', date: '2027-03-01', startTime: '10:00', endTime: '11:00', reservedBy: 'Ana' };
+  assert.ok(parseReservation({ ...booking, reservedBy: 'a'.repeat(100) }).value);
+  assert.ok(parseReservation({ ...booking, reservedBy: 'a'.repeat(101) }).error);
+  assert.ok(parseReservation({ ...booking, roomId: 'r'.repeat(65) }).error);
+});
+

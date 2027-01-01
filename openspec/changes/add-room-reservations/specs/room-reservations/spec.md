@@ -126,7 +126,7 @@ El comportamiento nuevo MUST tener tests con `node:test` en `test/*.test.js`, co
 
 ### Requirement: RNF-03 Validación de entrada
 
-La API MUST validar todo lo recibido: fecha `YYYY-MM-DD` real, `HH:MM` de 00:00 a 23:59 y cuerpo JSON válido. Los `id` MUST ser generados por el servidor.
+La API MUST validar todo lo recibido: fecha `YYYY-MM-DD` real, `HH:MM` de 00:00 a 23:59 y cuerpo JSON válido. Los `id` MUST ser generados por el servidor. `roomId` MUST tener como máximo 64 caracteres y `reservedBy` 100, y el almacén en memoria MUST admitir como máximo 1000 reservas.
 
 #### Scenario: AC-16 Fecha imposible
 
@@ -145,3 +145,15 @@ La API MUST validar todo lo recibido: fecha `YYYY-MM-DD` real, `HH:MM` de 00:00 
 - **WHEN** un cliente envía a `POST /reservations` un cuerpo de más de 10 KB
 - **THEN** recibe 400 con `{ "error": "..." }` sin leer el resto del cuerpo en memoria y la reserva no se guarda
 - Validación: `test/server.test.js` (caso cuerpo demasiado grande) y `npm test`
+
+#### Scenario: AC-19 Campos demasiado largos
+
+- **WHEN** un cliente envía `roomId` de más de 64 caracteres o `reservedBy` de más de 100
+- **THEN** recibe 400 con `{ "error": "..." }` y la reserva no se guarda
+- Validación: `test/validation.test.js` y `npm test`
+
+#### Scenario: AC-20 Almacén lleno
+
+- **WHEN** ya hay 1000 reservas y un cliente envía otra válida
+- **THEN** recibe 503 con `{ "error": "..." }` y la reserva no se guarda
+- Validación: `test/server.test.js` y `npm test`

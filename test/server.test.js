@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/server.js';
+import { createStore } from '../src/store.js';
 
 const app = createApp({ version: 'v1.0.0', environment: 'test' });
 let base;
@@ -208,4 +209,21 @@ test('OPTIONS answers 204 with the allowed methods and headers', async () => {
   assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
   assert.equal(preflight.headers.get('access-control-allow-methods'), 'GET, POST, DELETE, OPTIONS');
   assert.equal(preflight.headers.get('access-control-allow-headers'), 'Content-Type');
+});
+
+test('a full store answers 503 and keeps nothing (AC-20)', async () => {
+  const store = createStore({ maxReservations: 1 });
+  const full = createApp({ store });
+  await new Promise((resolve) => full.listen(0, resolve));
+  const send = (payload) =>
+    fetch(`http://localhost:${full.address().port}/reservations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  assert.equal((await send(booking('2027-04-01'))).status, 201);
+  assert.equal((await send(booking('2027-04-02'))).status, 503);
+  assert.equal(store.listReservationsByDate('2027-04-02').length, 0);
+  full.closeAllConnections();
+  full.close();
 });

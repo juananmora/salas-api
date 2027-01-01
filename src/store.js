@@ -7,7 +7,7 @@ const sampleRooms = [
 ];
 
 // Almacén en memoria. Cada aplicación crea el suyo, así cada instancia (y cada test) arranca limpia.
-export const createStore = () => {
+export const createStore = ({ maxReservations = 1000 } = {}) => {
   const rooms = sampleRooms.map((room) => ({ ...room }));
   const reservations = [];
 
@@ -24,6 +24,8 @@ export const createStore = () => {
           reservation.startTime < endTime &&
           startTime < reservation.endTime,
       ),
+    // El almacén vive en memoria: sin tope, cualquiera podría agotarla.
+    isFull: () => reservations.length >= maxReservations,
     addReservation: ({ roomId, date, startTime, endTime, reservedBy }) => {
       const reservation = { id: randomUUID(), roomId, date, startTime, endTime, reservedBy };
       reservations.push(reservation);

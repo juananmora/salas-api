@@ -25,6 +25,9 @@ export const parseReservation = (body) => {
   if (!isFilledString(roomId) || !isFilledString(reservedBy)) {
     return { error: 'Faltan roomId o reservedBy, o no son texto.' };
   }
+  if (roomId.length > 64 || reservedBy.length > 100) {
+    return { error: 'roomId admite 64 caracteres como máximo y reservedBy 100.' };
+  }
   if (!isValidDate(date)) {
     return { error: 'La fecha debe ser real y tener formato YYYY-MM-DD.' };
   }

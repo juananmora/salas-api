@@ -74,6 +74,7 @@ const createReservation = async (req, res, url, store) => {
   if (store.hasOverlap(parsed.value)) {
     return sendError(res, 409, 'La sala ya está reservada en ese horario.');
   }
+  if (store.isFull()) return sendError(res, 503, 'No se admiten más reservas por ahora.');
   return send(res, 201, store.addReservation(parsed.value));
 };
 
