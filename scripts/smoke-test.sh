@@ -10,5 +10,5 @@ trap 'kill ${APP}' EXIT
 for _ in $(seq 1 20); do curl -sf "http://localhost:${PORT}/health" >/dev/null && break; sleep 0.5; done
 curl -sf "http://localhost:${PORT}/health"; echo
 curl -sf "http://localhost:${PORT}/version" | grep -F "${VERSION}"; echo
-curl -sf "http://localhost:${PORT}/api/rooms" | grep -q '"rooms"'
+curl -sf "http://localhost:${PORT}/rooms" | grep -q '"capacity"'
 echo "Smoke test of salas-api ${VERSION} in ${ENVIRONMENT}: OK"

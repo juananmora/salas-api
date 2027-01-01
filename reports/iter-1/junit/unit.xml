@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="health and version" time="0.011646" classname="test"/>
+	<testcase name="GET /rooms lists the three sample rooms" time="0.000652" classname="test"/>
+	<testcase name="a valid reservation is created and shows on its day" time="0.002760" classname="test"/>
+	<testcase name="GET /reservations lists that day across all rooms" time="0.001999" classname="test"/>
+	<testcase name="GET /reservations without a valid date answers 400 with a message for each case" time="0.001796" classname="test"/>
+	<testcase name="POST /reservations with bad data answers 400 and stores nothing" time="0.004125" classname="test"/>
+	<testcase name="malformed JSON in POST /reservations answers 400" time="0.000581" classname="test"/>
+	<testcase name="a body over 10 KB answers 400 and stores nothing" time="0.001026" classname="test"/>
+	<testcase name="POST /reservations for an unknown room answers 404 and stores nothing" time="0.000976" classname="test"/>
+	<testcase name="an overlapping reservation in the same room answers 409 and is not stored" time="0.001441" classname="test"/>
+	<testcase name="consecutive reservations and same hour in other rooms are accepted" time="0.001836" classname="test"/>
+	<testcase name="DELETE removes the reservation and frees its hour" time="0.002086" classname="test"/>
+	<testcase name="DELETE of an unknown id answers 404" time="0.000551" classname="test"/>
+	<testcase name="errors 400, 404 and 405 carry a JSON error body" time="0.000978" classname="test"/>
+	<testcase name="every response carries the CORS origin header, whatever the method and status" time="0.002320" classname="test"/>
+	<testcase name="OPTIONS answers 204 with the allowed methods and headers" time="0.000356" classname="test"/>
+	<testcase name="isValidDate accepts real YYYY-MM-DD dates only" time="0.000347" classname="test"/>
+	<testcase name="isValidTime accepts 00:00 to 23:59 in 24 h format only" time="0.000058" classname="test"/>
+	<testcase name="parseReservation returns only the reservation fields, or an error" time="0.000326" classname="test"/>
+	<!-- tests 19 -->
+	<!-- suites 0 -->
+	<!-- pass 19 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 115.669052 -->
+</testsuites>
