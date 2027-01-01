@@ -13,7 +13,10 @@ export const createStore = ({ maxReservations = 1000 } = {}) => {
 
   return {
     listRooms: () => rooms.map((room) => ({ ...room })),
-    findRoom: (id) => rooms.find((room) => room.id === id) ?? null,
+    findRoom: (id) => {
+      const room = rooms.find((candidate) => candidate.id === id);
+      return room ? { ...room } : null;
+    },
     // Sin roomId devuelve las reservas de todas las salas del día; con él, solo las de esa sala.
     listReservationsByDate: (date, roomId) =>
       reservations.filter(
