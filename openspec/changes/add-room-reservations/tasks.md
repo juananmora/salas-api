@@ -43,7 +43,7 @@ Iteración: iter-1
 
 ## 5. Verificación de integración
 
-- [ ] 5.1 Recorrer en local (`npm start`, http://localhost:3000) el flujo completo: listar salas, crear, solape, consecutivas, anular y errores 400, 404 y 409 (RF-01, RF-02, RF-03, RF-04, RF-05, RF-06)
+- [x] 5.1 Recorrer en local (`npm start`, http://localhost:3000) el flujo completo: listar salas, crear, solape, consecutivas, anular y errores 400, 404 y 409 (RF-01, RF-02, RF-03, RF-04, RF-05, RF-06)
   - Verificación: salida de `curl` con el código HTTP de cada paso, registrada en el informe de la iteración
 - [ ] 5.2 Ejecutar `scripts/smoke-test.sh` con `APP_VERSION` definido (RF-01)
   - Verificación: salida con `Smoke test of salas-api ... OK`
