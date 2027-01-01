@@ -1,3 +1,9 @@
+# Spec Delta
+
+## Purpose
+
+Conteo de las salas del almacén en memoria mediante `GET /rooms/count`, para que los clientes no descarguen la lista completa.
+
 ## ADDED Requirements
 
 ### Requirement: RF-01 Contar las salas
@@ -29,3 +35,13 @@ La API MUST responder 405 con `{ "error": "..." }` en español a cualquier méto
 - **WHEN** un cliente pide `POST /rooms/count`
 - **THEN** recibe 405 con `{ "error": "..." }` en español
 - Validación: `test/server.test.js` (caso método no permitido) y `npm test`
+
+### Requirement: RNF-01 Sin dependencias y con tests
+
+El cambio MUST NOT añadir dependencias de ejecución y MUST llegar con sus tests, manteniendo la cobertura de línea de `src/server.js` por encima del 80 %.
+
+#### Scenario: AC-04 Dependencias y cobertura
+
+- **WHEN** se integra el cambio
+- **THEN** `package.json` conserva sus dependencias y `npm test` pasa con los casos de conteo incluidos
+- Validación: `package.json` (sin cambios de dependencias) y `npm test` (cobertura de `src/server.js` ≥ 80 %)
