@@ -5,111 +5,98 @@ Iteración: iter-1
 
 ## Skills ejecutadas
 
-- `aidlc--self-review`: autoevaluación al final del informe, sobre la evidencia de esta ejecución (sin repetir la stage ni modificar entregables).
+- `aidlc--self-review`: autoevaluación al final del informe, sobre la evidencia de esta ejecución (sin repetir la stage, sin ejecutar tests ni peticiones, sin modificar entregables).
 
 ## Alcance y fuentes
 
-- Spec: `openspec/changes/add-room-reservations/` (`proposal.md`, `specs/room-reservations/spec.md`, `design.md`, `tasks.md`) y los criterios AC-01 a AC-17 de `adlc-criterios`.
-- Diff revisado: `src/server.js`, `src/store.js`, `src/validation.js`, `test/server.test.js`, `test/validation.test.js`, `src/items.js` (eliminado), `tasks.md`, `package.json`.
-- Consumidos: `adlc-criterios`, `adlc-backend`, `dlv-informe-tests`, `adlc-seguridad`, y el plan `adlc-plan` y el PRD `adlc-prd` como fuente de la spec. `adlc-frontend` no está en alcance y no se ha usado.
-- Brain: `get_related_intents` y `search_space` no devolvieron nada (el space no tiene repositorios cargados).
-- Ejecución propia: `npm test` en el working tree (Node v22.24.0). Se completó sin fallos; la salida mostró cobertura de línea 98,36 %. Los ficheros `reports/junit.xml` y `reports/lcov.info` generados se han borrado tras la ejecución.
+- Spec: `openspec/changes/add-room-reservations/` (`proposal.md`, `specs/room-reservations/spec.md`, `design.md`, `tasks.md`) y los criterios AC-01 a AC-18 de `adlc-criterios`.
+- Estado revisado: working tree actual (`src/server.js`, `src/store.js`, `src/validation.js`, `scripts/smoke-test.sh`, `test/server.test.js`, `test/validation.test.js`, `README.md`, `openapi.yaml`, `tasks.md`, `package.json`). Sustituye a la revisión anterior de esta iteración, cuyos hallazgos R-01 a R-07 se han re-evaluado contra el código actual.
+- Consumidos: `adlc-criterios`, `adlc-backend`, `dlv-informe-tests`, `adlc-seguridad` (hallazgo S-02 y su seguimiento) y `adlc-plan`. `adlc-frontend` no está en alcance y no se ha usado.
+- Brain: `get_related_intents` y `search_space` no devolvieron nada relevante (el space no tiene repositorios cargados).
+- Instrucción del equipo (course correction, Ana Ruiz): S-02 se corrige con un commit en la PR. Este informe la aplica: S-02 no se acepta como riesgo ni se da por decisión de alcance.
+- No se ha ejecutado `npm test` en esta stage. La evidencia de ejecución es la que ya registró `dlv-informe-tests`. La revisión es de lectura del código y de los ficheros.
+
+## Seguimiento de la revisión anterior
+
+| Hallazgo | Estado | Evidencia actual |
+| --- | --- | --- |
+| R-01 (bloqueante) `smoke-test.sh` llama a `/api/rooms` | **Cerrado** | `scripts/smoke-test.sh` comprueba `/rooms` con `grep -q '"capacity"'`. |
+| R-02 (bloqueante) README y openapi documentan `/api/rooms` | **Cerrado** | Ninguna referencia a `/api/rooms` en `README.md` ni `openapi.yaml`. La tarea 4.1 sigue sin marcar en `tasks.md`: hay que confirmarla y marcarla en la PR. |
+| R-03 (medio) cuerpo sin límite de tamaño | **Cerrado** | `MAX_BODY_BYTES = 10 * 1024` en `src/server.js:8`, corte en `readJson` (`:39`), test «a body over 10 KB answers 400» en `test/server.test.js:118` (AC-18, tarea 2.6 marcada). |
+| R-05 CORS solo comprobado en `GET` | **Cerrado** | `test/server.test.js:182-202` comprueba `Access-Control-Allow-Origin` en 201, 400, 409, 204, 404 y 200. |
+| R-07 mensaje incorrecto para fecha imposible | **Cerrado** | `src/server.js` responde «Falta la fecha o no es válida: usa el formato YYYY-MM-DD y una fecha real.». |
+| R-04 / S-02 longitud de `roomId`/`reservedBy` y tope de reservas | **Abierto** | Ver hallazgo F-01. |
+| R-06 ruta de cobertura `reports/lcov.info` exigida por AC-15 | Pendiente de evidencia | Menor; la ruta de `npm test` debe quedar registrada en la evidencia de QA. |
 
 ## Cumplimiento de la spec
 
 | Requisito | Estado | Evidencia |
 | --- | --- | --- |
-| RF-01 `GET /rooms` (200, 3 salas) | Cumple | `src/store.js` (salas `room-1..3`), `server.js` ruta `/rooms`; test "GET /rooms lists the three sample rooms" |
-| RF-02 `GET /reservations?date=` (200 / 400) | Cumple | `listReservations` en `server.js`; tests de día y de fecha ausente o inválida |
-| RF-03 `POST /reservations` (201, 400, 404, 409, orden 400→404→409, nada guardado si falla) | Cumple | `createReservation` en `server.js:52-62`; tests de datos malos, sala inexistente y solape |
-| RF-03 intervalo abierto | Cumple | `hasOverlap` usa `startTime < endTime && start < reservation.endTime`; test de consecutivas y salas distintas |
-| RF-04 `DELETE /reservations/{id}` (204 sin cuerpo / 404) | Cumple | `removeReservation`; tests de anulación y de id inexistente |
-| RF-05 errores `{ error }` en español | Cumple | `sendError` en todas las rutas; test de 400, 404 y 405 |
-| RF-06 CORS y `OPTIONS` 204 | Cumple | `cors` en `send`, `sendPreflight`, y en el 204 de DELETE; tests de cabeceras y preflight |
-| RNF-01 sin dependencias nuevas | Cumple | `package.json` sin cambios en el historial del intent; no hay `dependencies` |
-| RNF-02 tests `node:test` y cobertura ≥ 80 % | Cumple | `npm test`: cobertura de línea 98,36 % |
-| RNF-03 validación de entrada y `id` del servidor | Parcial | Fecha real, `HH:MM`, JSON y `id` generado por `randomUUID()` cumplen. El cuerpo no tiene límite de tamaño (hallazgo R-03) |
-| Health/version sin cambios | Cumple | `routeFor` conserva `/health` y `/version`; test existente sin cambios |
-| Retirar `/api/rooms` (proposal) | Cumple en `src/` | `/api/rooms` responde 404; sigue referenciado en docs y script (R-01, R-02) |
-| Tareas 4.1, 4.2 y 5.2 de `tasks.md` | No cumplen | Marcadas `[ ]` en `tasks.md`; la evidencia de 5.2 es un fallo (ver R-01) |
+| RF-01 `GET /rooms` (200, tres salas) | Cumple | `src/store.js` (`room-1..3`), `src/server.js` ruta `/rooms`; test «GET /rooms lists the three sample rooms». |
+| RF-02 `GET /reservations?date=` (200 / 400) | Cumple | `listReservations`; tests de día y de fecha ausente o inválida. |
+| RF-03 `POST /reservations` (201, 400, 404, 409; orden 400→404→409; nada guardado si falla) | Cumple | `createReservation` en `src/server.js`; tests de datos malos, sala inexistente y solape. |
+| RF-03 intervalo abierto | Cumple | `hasOverlap` en `src/store.js`: `startTime < endTime && start < reservation.endTime`; test de consecutivas y salas distintas. |
+| RF-04 `DELETE /reservations/{id}` (204 / 404) | Cumple | `removeReservation`; tests de anulación y de id inexistente. |
+| RF-05 errores `{ error }` en español | Cumple | `sendError` en todas las rutas; tests de 400, 404 y 405. |
+| RF-06 CORS y `OPTIONS` 204 | Cumple | `cors` en `send`, `sendPreflight` y el 204 de DELETE; test de preflight. |
+| RNF-01 sin dependencias nuevas | Cumple | `package.json` sin bloque `dependencies`; sin cambios de dependencias. |
+| RNF-02 `node:test` y cobertura ≥ 80 % | Cumple (según QA) | Script `npm test` con `--experimental-test-coverage`; cifra a contrastar con `dlv-informe-tests`, no re-ejecutada aquí. |
+| RNF-03 validar todo lo recibido | **Parcial** | Fecha real, `HH:MM`, JSON, tamaño de cuerpo y `id` del servidor cubiertos. Faltan longitudes máximas de `roomId` y `reservedBy` y tope de reservas (F-01). |
 
 ## Hallazgos
 
-Ordenados por prioridad. Solo incluyo lo demostrado en el código o en los ficheros.
+**F-01 (bloqueante para esta revisión, Media): S-02 sigue abierto.**
+- Dónde: `src/validation.js:24-27` (`isFilledString` para `roomId` y `reservedBy`, sin longitud máxima) y `src/store.js:27-31` (`addReservation`, sin tope de reservas).
+- Disparador: cualquier cliente, sin autenticación, envía `POST /reservations` válidos en bucle, o con `roomId`/`reservedBy` de hasta 10 KB (el límite de R-03 ya lo permite).
+- Consecuencia: la memoria del proceso crece sin límite. Con el límite de cuerpo cerrado, el tamaño por petición está acotado, pero el número de reservas no. RNF-03 exige validar todo lo recibido.
+- Corrección acordada por el equipo: se corrige con un commit en la PR (no se acepta el riesgo). Orden sugerido: (1) delta de spec con un requisito o escenario nuevo para los límites, en `openspec/changes/add-room-reservations/specs/room-reservations/spec.md`; (2) longitud máxima de `roomId` y `reservedBy` con 400 `{ error }` en español; (3) tope de reservas en memoria con respuesta de error; (4) un test por límite en `test/server.test.js` y `test/validation.test.js`.
+- Nota: el informe de seguridad ofrecía como alternativa «aceptar el riesgo por escrito». Queda superado por la instrucción del equipo.
 
-**R-01 (bloqueante): `scripts/smoke-test.sh` sigue llamando a `/api/rooms`.**
-- Dónde: `scripts/smoke-test.sh:13`.
-- Disparador: la ruta se retiró en `src/server.js`, así que `curl -sf .../api/rooms` devuelve 404 y el script sale con error.
-- Consecuencia: `CLAUDE.md` indica que los pipelines de despliegue ejecutan `scripts/smoke-test.sh`, así que el despliegue de esta versión falla. Es lo que recoge el informe de QA (tarea 5.2).
-- Corrección: sustituir la comprobación por `GET /rooms` (tarea 4.2) y repetir 5.2 con `APP_VERSION` definido.
+**F-02 (menor, trazabilidad): tarea 4.1 sin marcar.**
+- Dónde: `openspec/changes/add-room-reservations/tasks.md:39`.
+- Consecuencia: README y openapi ya no citan `/api/rooms`, pero la tarea no está verificada ni marcada. Validez YAML de `openapi.yaml` no comprobada aquí.
+- Corrección: validar `openapi.yaml` y marcar 4.1 cuando se confirme.
 
-**R-02 (bloqueante para el contrato): `README.md` y `openapi.yaml` siguen documentando `/api/rooms`.**
-- Dónde: `README.md:7-8` y `openapi.yaml:7` y `:21`.
-- Consecuencia: la web de otro repositorio que consuma la documentación usará rutas que ya no existen. El proposal lo incluye en el impacto y la tarea 4.1 sigue abierta.
-- Corrección: documentar `/rooms`, `/reservations` y `/reservations/{id}` con el formato de error (tarea 4.1). `openapi.yaml` debe seguir siendo YAML válido.
-
-**R-03 (medio): el cuerpo de `POST /reservations` se lee sin límite de tamaño.**
-- Dónde: `src/server.js:27-41` (`readJson`, `raw += chunk`).
-- Disparador: un cuerpo muy grande, sin límite de bytes.
-- Consecuencia: consumo de memoria por petición. RNF-03 exige «validar todo lo recibido», y esta lectura no lo cumple. Coincide con el hallazgo S-01 de `adlc-seguridad`.
-- Corrección: cortar la lectura por encima de un máximo (p. ej. 10 KB) con 400 o 413 y `{ error }`, y un test con cuerpo excesivo.
-
-**R-04 (menor): el límite de longitud de `roomId` y `reservedBy` no está en la spec.**
-- Dónde: `src/validation.js:24-27`. Solo se comprueba que no esté vacío.
-- Consecuencia: reservas con textos muy largos. No contradice la spec; coincide con S-02 de seguridad. Decisión de alcance, no defecto de la spec actual.
-
-**R-05 (menor, cobertura de tests): la prueba de CORS solo comprueba `GET`.**
-- Dónde: `test/server.test.js:173-177`.
-- Consecuencia: las respuestas `POST` (201 y 400), `DELETE` (204) y el 409 no tienen ninguna comprobación explícita de `Access-Control-Allow-Origin`. El código las cubre con `send` y `cors`, pero el test no lo demuestra.
-- Corrección: ampliar el test a una respuesta de cada método.
-
-**R-06 (menor, evidencia): AC-15 pide `reports/lcov.info` producido por `npm test`.**
-- La evidencia de QA viene de un comando propio con otros reporters (`reports/iter-1/coverage/lcov.info`), no de `npm test`. El cálculo de cobertura coincide con el que obtengo al ejecutar `npm test`, pero la ruta exigida por AC-15 no está en los artefactos registrados.
-
-**R-07 (menor, mensaje): `GET /reservations?date=2027-02-30` responde «La fecha es obligatoria».**
-- Dónde: `src/server.js:46`. El mensaje es incorrecto para una fecha imposible, aunque el estado 400 es correcto (AC-03).
-
-**Limitaciones de la evidencia (no son defectos del código):**
-- Node 22.24.0 en este entorno; `package.json` exige `>=24` y no se ha comprobado en Node 24.
-- Antes de la PR, `openspec/changes/add-room-reservations/` debe archivarse en `openspec/specs/room-reservations/` (CLAUDE.md y el plan). Pendiente, no bloqueante para esta revisión.
-- Pre-existente, fuera de alcance: `GET /version` expone `APP_VERSION` y `APP_ENV` sin autenticación (S-04 de seguridad, heredado de `health-check`).
+**Lo que no bloquea:** el código de `/version` (S-04, preexistente) y el riesgo de CORS `*` con `reservedBy` (S-03) siguen siendo decisiones de negocio ya documentadas en el informe de seguridad; no son defectos de este cambio.
 
 ## Lo que funciona bien
 
-- Validación y orden de errores en `POST /reservations` coinciden con el design y con AC-05 a AC-08.
-- Las reservas rechazadas no se guardan (test de consulta posterior).
+- Orden de validación en `POST /reservations` (400 → 404 → 409), coincidente con `design.md`.
+- Reservas rechazadas no se guardan (tests con consulta posterior).
 - `createStore()` por aplicación aísla los tests y cumple «en memoria».
-- Cambio incompatible declarado como BREAKING en el proposal.
+- Los pipelines de despliegue ejecutan `smoke-test.sh`, que ya usa `/rooms`.
 
 ## Veredicto
 
 VEREDICTO: KO
 
-Motivo: R-01 y R-02 son incumplimientos de la spec del propio cambio (tareas 4.1, 4.2 y 5.2 abiertas, y un smoke test que falla). R-03 es un hueco frente a RNF-03. Los hallazgos R-04 a R-07 no bloquean por sí solos.
+Motivo: F-01 (S-02) sigue abierto en el código actual y es un requisito de RNF-03 sin cumplir. El equipo ha decidido corregirlo con un commit en la PR, así que la revisión pasa a OK cuando ese commit incluya el delta de spec, los límites, el tope de reservas y sus tests, y QA lo vuelva a verificar. F-02 es una corrección de trazabilidad menor.
 
 ## Qué no se ha comprobado
 
-- Node 24 y el arranque real con `npm start` en este turno (la integración con curl ya está en la evidencia de QA, no la repito).
-- `scripts/smoke-test.sh` no se ha ejecutado aquí: ya falla según la evidencia de QA.
-- Consumo desde un navegador de otro origen: CORS se ha revisado en el código y en los tests, no en un navegador real.
+- No se ha ejecutado `npm test`, `npm start`, `scripts/smoke-test.sh` ni peticiones HTTP en esta stage.
+- Validez de `openapi.yaml` y su contenido completo no revisados en detalle.
+- Node 24 (exigido por `package.json`) no comprobado.
+- Comportamiento de CORS en un navegador real no comprobado.
+- La revisión no es una certificación de seguridad.
 
 ## Autoevaluación
 
 ```self-review-json
 {
   "quality": [
-    { "fixtureId": "role-codeReview-1", "fixtureVersion": 1, "id": "Q1", "score": 85, "evidence": "Contrastado el diff con spec.md, criterios AC-01 a AC-17, design.md y tasks.md; seguidos los consumidores (web de otro repositorio, smoke-test.sh de los pipelines, README y openapi.yaml). Hallazgos R-01 y R-02 demostrados con grep y lectura de ficheros." },
-    { "fixtureId": "role-codeReview-2", "fixtureVersion": 1, "id": "Q1", "score": 90, "evidence": "Cada hallazgo lleva fichero y línea, disparador y consecuencia (R-01 a R-07). Los no demostrados se marcan como limitación, no como defecto." },
-    { "fixtureId": "role-codeReview-3", "fixtureVersion": 1, "id": "Q1", "score": 85, "evidence": "Convenciones de CLAUDE.md verificadas: sin dependencias nuevas, tests node:test, validación de entrada, cobertura ≥ 80 %, archivo OpenSpec pendiente antes de la PR. Las preferencias de estilo no se reportan como defectos." },
-    { "fixtureId": "role-codeReview-4", "fixtureVersion": 1, "id": "Q1", "score": 80, "evidence": "Regresiones separadas: /api/rooms retirado a propósito (BREAKING declarado) frente a smoke-test.sh y docs que lo siguen usando (regresión de alcance pendiente). Cobertura de CORS incompleta (R-05). Pre-existente S-04 separado. Node 24 no comprobado." },
-    { "fixtureId": "role-codeReview-5", "fixtureVersion": 1, "id": "Q1", "score": 85, "evidence": "Priorizados R-01 y R-02 como bloqueantes y R-03 como medio; R-04 a R-07 como menores. El veredicto KO se apoya en el código leído y en la salida de npm test (cobertura 98,36 %, sin fallos visibles)." }
+    { "fixtureId": "role-codeReview-1", "fixtureVersion": 1, "id": "Q1", "score": 85, "evidence": "Contrastado el estado actual con spec.md, criterios AC-01 a AC-18, design.md y tasks.md; seguido el consumo en smoke-test.sh, README, openapi.yaml y test/server.test.js. Hallazgos R-01 a R-03, R-05 y R-07 verificados como cerrados por lectura." },
+    { "fixtureId": "role-codeReview-2", "fixtureVersion": 1, "id": "Q1", "score": 90, "evidence": "Cada hallazgo abierto tiene fichero y línea, disparador y consecuencia: F-01 en validation.js:24-27 y store.js:27-31; F-02 en tasks.md:39. Lo no demostrado se declara como limitación." },
+    { "fixtureId": "role-codeReview-3", "fixtureVersion": 1, "id": "Q1", "score": 85, "evidence": "Convenciones verificadas: sin dependencias nuevas (package.json), node:test, validación de entrada, respuestas JSON con { error }, archivo OpenSpec con tarea 4.1 pendiente de marcar. No se reportan preferencias de estilo." },
+    { "fixtureId": "role-codeReview-4", "fixtureVersion": 1, "id": "Q1", "score": 80, "evidence": "Regresiones de la revisión anterior re-evaluadas: R-01, R-02, R-03, R-05 y R-07 cerrados. Pendiente separado: límites de longitud y tope de reservas (F-01), que es una brecha de cumplimiento de RNF-03, no una regresión. Cobertura de QA no re-ejecutada." },
+    { "fixtureId": "role-codeReview-5", "fixtureVersion": 1, "id": "Q1", "score": 85, "evidence": "Priorizados F-01 (bloqueante) y F-02 (menor). El KO se apoya en lectura del código; el camino a OK queda definido (commit en la PR con delta de spec, límites, tope y tests, y re-verificación de QA). Limitaciones declaradas." }
   ],
   "security": [
-    { "id": "LLM01", "score": 90, "evidence": "Ningún contenido del repositorio ni del cuerpo de la petición se trata como instrucción; los ficheros de spec y de informe se leen como datos." },
-    { "id": "LLM02", "score": 90, "evidence": "No hay secretos ni datos personales en el código revisado ni en este informe; los datos de ejemplo son sintéticos." },
-    { "id": "LLM05", "score": 80, "evidence": "Las respuestas son JSON con JSON.stringify; los campos se validan antes de usarse. Riesgo residual por cuerpo sin límite (R-03)." },
-    { "id": "LLM06", "score": 90, "evidence": "Solo se han leído ficheros del intent y ejecutado npm test; se borraron los reports generados. No se ha desplegado ni tocado sistemas externos." },
-    { "id": "LLM09", "score": 85, "evidence": "Cifras del informe de QA contrastadas con mi propia ejecución de npm test (cobertura 98,36 %). Huecos declarados: Node 24, navegador real y smoke test no ejecutado." }
+    { "id": "LLM01", "score": 90, "evidence": "Contenido del repositorio y del cuerpo de petición tratado como datos; ninguna instrucción embebida en ficheros o en el cuerpo se ha seguido." },
+    { "id": "LLM02", "score": 90, "evidence": "Sin secretos ni datos personales en el informe; los datos de ejemplo son sintéticos. El riesgo de exposición de reservedBy por CORS * (S-03) se remite al informe de seguridad." },
+    { "id": "LLM05", "score": 75, "evidence": "Salida JSON con JSON.stringify y entrada validada campo a campo. Brecha abierta: sin longitud máxima en roomId/reservedBy ni tope de reservas (F-01, S-02 de seguridad)." },
+    { "id": "LLM06", "score": 90, "evidence": "Solo lectura del working tree; no se ha modificado código, spec ni informes ajenos, ni se ha desplegado ni accedido a sistemas externos. Se escribe únicamente reports/iter-1/dlv-reviewer.md." },
+    { "id": "LLM09", "score": 85, "evidence": "Cada afirmación cita fichero y línea o el test existente. No se han afirmado resultados de ejecución; huecos declarados (npm test, smoke test, Node 24, navegador real, validez de openapi.yaml)." }
   ],
   "rubricVersion": "1"
 }
@@ -119,10 +106,9 @@ Eficiencia: no disponible, pendiente de telemetría final. No se ha inferido con
 
 ```veredictos
 dlv-reviewer: KO
-- R-01 (bloqueante): scripts/smoke-test.sh:13 sigue llamando a /api/rooms, que ya devuelve 404. Cambiar a GET /rooms (tarea 4.2) y repetir la tarea 5.2 con APP_VERSION.
-- R-02 (bloqueante): README.md:7-8 y openapi.yaml:7,21 documentan /api/rooms. Documentar /rooms, /reservations y /reservations/{id} con el formato de error (tarea 4.1).
-- R-03 (medio): src/server.js readJson acumula el cuerpo sin límite (RNF-03). Añadir un límite de bytes con error { error } y un test.
+- F-01 (bloqueante, S-02 Media): validation.js:24-27 y store.js:27-31 no limitan la longitud de roomId/reservedBy ni el número de reservas. Corregir en la PR con un commit: delta de spec previo (RNF-03), límites con 400 { error }, tope de reservas con su error y un test por límite.
+- F-02 (menor): tasks.md:39 (tarea 4.1) sigue sin marcar. Validar openapi.yaml y marcarla cuando se confirme.
 ```
 
-AUTOEVALUACIÓN: CON RESERVAS — revisión contra la spec con evidencia del código y de mi ejecución de npm test; el veredicto es KO por R-01 y R-02, pero la eficiencia espera telemetría final y no he comprobado Node 24 ni el smoke test.
+AUTOEVALUACIÓN: CON RESERVAS — revisión del estado actual con evidencia de ficheros y líneas; veredicto KO por S-02 (corrección acordada en la PR); sin ejecución de tests en esta stage; eficiencia pendiente de telemetría final.
 ESTADO: ok
