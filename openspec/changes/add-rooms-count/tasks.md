@@ -21,7 +21,7 @@ Iteración: iter-3
 
 ## 3. Verificación de integración
 
-- [ ] 3.1 Comprobar que `npm test` pasa con los casos de conteo y que la cobertura de línea de `src/server.js` es de al menos 80 % (RNF-01; AC-04)
+- [x] 3.1 Comprobar que `npm test` pasa con los casos de conteo y que la cobertura de línea de `src/server.js` es de al menos 80 % (RNF-01; AC-04)
   - Verificación: salida de `npm test` con el resumen de cobertura
 - [ ] 3.2 Comprobar que `package.json` no cambia sus dependencias y que `openspec validate add-rooms-count --strict` es válido (RNF-01; AC-04)
   - Verificación: `git diff` limitado a `src/`, `test/`, `README.md`, `openapi.yaml` y `openspec/changes/add-rooms-count/`; salida de `openspec validate`
