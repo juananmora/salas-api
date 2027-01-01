@@ -77,6 +77,24 @@ test('GET /reservations lists that day across all rooms', async () => {
   assert.deepEqual((await get('/reservations?date=2027-03-03')).body, []);
 });
 
+test('GET /reservations with roomId lists only that room on that day (AC-01, AC-03)', async () => {
+  const date = '2027-05-01';
+  await post('/reservations', booking(date, { roomId: 'room-1' }));
+  await post('/reservations', booking(date, { roomId: 'room-2' }));
+  const filtered = await get(`/reservations?date=${date}&roomId=room-1`);
+  assert.equal(filtered.status, 200);
+  assert.deepEqual(filtered.body.map((reservation) => reservation.roomId), ['room-1']);
+  assert.equal((await get(`/reservations?date=${date}`)).body.length, 2);
+});
+
+test('GET /reservations with roomId answers 200 and [] when the room has no reservations that day (AC-02)', async () => {
+  const date = '2027-05-02';
+  await post('/reservations', booking(date, { roomId: 'room-1' }));
+  const { status, body } = await get(`/reservations?date=${date}&roomId=room-2`);
+  assert.equal(status, 200);
+  assert.deepEqual(body, []);
+});
+
 test('GET /reservations without a valid date answers 400 with a message for each case', async () => {
   for (const path of ['/reservations', '/reservations?date=2027-02-30', '/reservations?date=10-03-2027']) {
     const { status, body } = await get(path);
@@ -84,6 +102,36 @@ test('GET /reservations without a valid date answers 400 with a message for each
     assert.equal(typeof body.error, 'string');
     assert.match(body.error, /no es válida/, path);
   }
+});
+
+test('GET /reservations with an unknown roomId answers 404 with a Spanish error (AC-04)', async () => {
+  const { status, body } = await get('/reservations?date=2027-05-03&roomId=room-999');
+  assert.equal(status, 404);
+  assert.equal(body.error, 'La sala indicada no existe.');
+});
+
+test('GET /reservations with an empty roomId answers 400 and is not read as no filter (AC-05)', async () => {
+  const date = '2027-05-04';
+  await post('/reservations', booking(date));
+  for (const roomId of ['', '%20%20']) {
+    const { status, body } = await get(`/reservations?date=${date}&roomId=${roomId}`);
+    assert.equal(status, 400, roomId);
+    assert.equal(typeof body.error, 'string');
+  }
+});
+
+test('GET /reservations with roomId still requires a valid date (AC-06)', async () => {
+  for (const path of ['/reservations?roomId=room-1', '/reservations?date=2027-02-30&roomId=room-1']) {
+    const { status, body } = await get(path);
+    assert.equal(status, 400, path);
+    assert.match(body.error, /no es válida/, path);
+  }
+});
+
+test('an invalid date is answered before an unknown roomId (AC-07)', async () => {
+  const { status, body } = await get('/reservations?date=2027-02-30&roomId=room-999');
+  assert.equal(status, 400);
+  assert.match(body.error, /no es válida/);
 });
 
 test('POST /reservations with bad data answers 400 and stores nothing', async () => {

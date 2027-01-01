@@ -56,12 +56,19 @@ const readJson = (req) =>
     });
   });
 
+// Orden de validación: 400 por fecha, 400 por roomId vacío y 404 por sala inexistente. roomId es opcional.
 const listReservations = (req, res, url, store) => {
   const date = url.searchParams.get('date');
   if (!isValidDate(date)) {
     return sendError(res, 400, 'Falta la fecha o no es válida: usa el formato YYYY-MM-DD y una fecha real.');
   }
-  return send(res, 200, store.listReservationsByDate(date));
+  const roomId = url.searchParams.get('roomId');
+  if (roomId === null) return send(res, 200, store.listReservationsByDate(date));
+  if (roomId.trim() === '') {
+    return sendError(res, 400, 'roomId no puede estar vacío: omítelo o indica el identificador de una sala.');
+  }
+  if (!store.findRoom(roomId)) return sendError(res, 404, 'La sala indicada no existe.');
+  return send(res, 200, store.listReservationsByDate(date, roomId));
 };
 
 // Orden de validación: 400 (datos), después 404 (sala) y por último 409 (solape). Nada se guarda si falla.
