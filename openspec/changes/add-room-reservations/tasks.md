@@ -36,7 +36,7 @@ Iteración: iter-1
 
 ## 4. Documentación, contrato y despliegue
 
-- [ ] 4.1 Actualizar `README.md` y `openapi.yaml` con las rutas nuevas y el formato de error (RF-01, RF-02, RF-03, RF-04, RF-05)
+- [x] 4.1 Actualizar `README.md` y `openapi.yaml` con las rutas nuevas y el formato de error (RF-01, RF-02, RF-03, RF-04, RF-05)
   - Verificación: `openapi.yaml` es YAML válido y documenta `/rooms`, `/reservations` y `/reservations/{id}`. Pendiente: no hay parser YAML disponible en el entorno para validarlo mecánicamente.
 - [x] 4.2 Actualizar `scripts/smoke-test.sh` para comprobar `GET /rooms` en lugar de `/api/rooms` (RF-01)
   - Verificación: la tarea 5.2 ejecuta el script sin error
