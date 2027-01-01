@@ -17,7 +17,7 @@ Un portal de reserva de salas de reuniones, consumido desde otro origen, necesit
 - RF-06: CORS en todas las respuestas (`Access-Control-Allow-Origin: *`, `GET, POST, DELETE, OPTIONS`, `Content-Type`); `OPTIONS` → 204.
 - RNF-01: Almacenamiento solo en memoria, sin base de datos, sin login y sin dependencias nuevas.
 - RNF-02: Nuevo comportamiento cubierto con tests `node:test` y cobertura de línea ≥ 80 %.
-- RNF-03: Se valida todo lo recibido (fecha real, `HH:MM` 00:00–23:59, cuerpo JSON). Los IDs los genera el servidor.
+- RNF-03: Se valida todo lo recibido (fecha real, `HH:MM` 00:00–23:59, cuerpo JSON de como máximo 10 KB). Los IDs los genera el servidor.
 - Se mantienen `GET /health` y `GET /version` sin cambios.
 - Se actualizan `README.md` y `openapi.yaml`, que hoy documentan `/api/rooms`.
 - Se actualiza `scripts/smoke-test.sh`, que comprueba `GET /api/rooms` en el despliegue y dejaría de funcionar con la ruta nueva.
@@ -34,7 +34,7 @@ Un portal de reserva de salas de reuniones, consumido desde otro origen, necesit
 
 ## Impact
 
-- Código: `src/store.js` (sustituye a `src/items.js`: salas de ejemplo y reservas en memoria), `src/server.js` (rutas nuevas, CORS, validación).
+- Código: `src/store.js` (sustituye a `src/items.js`: salas de ejemplo y reservas en memoria), `src/server.js` (rutas nuevas, CORS, validación, límite de cuerpo).
 - Tests: `test/server.test.js` se reescribe para las rutas nuevas.
 - Documentación: `README.md`, `openapi.yaml`.
 - Scripts: `scripts/smoke-test.sh` pasa a comprobar `GET /rooms`.
@@ -112,8 +112,9 @@ requirements:
     title: 'Validación de entrada'
     category: non-functional
     priority: must-have
-    description: 'Se valida todo lo recibido: fecha real, HH:MM en 24 h y cuerpo JSON.'
+    description: 'Se valida todo lo recibido: fecha real, HH:MM en 24 h, cuerpo JSON y tamaño máximo de 10 KB.'
     acceptance_criteria:
       - 'Fecha como 2027-02-30 responde 400'
       - 'Cuerpo JSON malformado responde 400'
+      - 'Cuerpo de más de 10 KB responde 400 y no se guarda'
 ```

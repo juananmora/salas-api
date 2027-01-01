@@ -1,53 +1,112 @@
 openapi: 3.0.3
 info:
   title: salas-api
-  description: "API de reserva de salas de reuniones."
+  description: "API de reserva de salas de reuniones. Datos en memoria; se pierden al reiniciar."
   version: '1'
 paths:
-  /api/rooms:
+  /rooms:
     get:
-      summary: List them
+      summary: Listar las salas
       responses:
         '200':
-          description: All of them
+          description: Array de salas
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  rooms:
-                    type: array
-                    items: { $ref: '#/components/schemas/Item' }
-  /api/rooms/{id}:
+                type: array
+                items: { $ref: '#/components/schemas/Room' }
+  /reservations:
     get:
-      summary: One of them
+      summary: Reservas de un día, de todas las salas
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2027-03-10' }
+      responses:
+        '200':
+          description: Array de reservas de ese día
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reservation' }
+        '400':
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Crear una reserva
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewReservation' }
+      responses:
+        '201':
+          description: Reserva creada, con su id generado por el servidor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /reservations/{id}:
+    delete:
+      summary: Anular una reserva
       parameters:
         - name: id
           in: path
           required: true
-          schema: { type: string, pattern: '^[a-z0-9-]+$' }
+          schema: { type: string }
       responses:
-        '200':
-          description: That one
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Item' }
+        '204':
+          description: Anulada; sin cuerpo
         '404':
-          description: Nothing has that id
+          $ref: '#/components/responses/Error'
   /health:
     get:
-      summary: Whether it is up
+      summary: Si el servicio está en marcha
       responses:
-        '200': { description: It is up }
+        '200': { description: Está en marcha }
   /version:
     get:
-      summary: The version running and its environment
+      summary: Versión en ejecución y su entorno
       responses:
-        '200': { description: Version and environment }
+        '200': { description: Versión y entorno }
 components:
   schemas:
-    Item:
+    Room:
       type: object
+      required: [id, name, capacity]
       properties:
-        id: { type: string }
-        name: { type: string }
+        id: { type: string, example: 'room-1' }
+        name: { type: string, example: 'Sala Aurora' }
+        capacity: { type: number, example: 4 }
+    NewReservation:
+      type: object
+      required: [roomId, date, startTime, endTime, reservedBy]
+      properties:
+        roomId: { type: string, example: 'room-1' }
+        date: { type: string, format: date, example: '2027-03-10' }
+        startTime: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$', example: '10:00' }
+        endTime: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$', example: '11:00' }
+        reservedBy: { type: string, example: 'Ana' }
+    Reservation:
+      allOf:
+        - $ref: '#/components/schemas/NewReservation'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, example: '3f0c2a1e-9d4b-4b7e-8a61-2f5e8c0d1a22' }
+  responses:
+    Error:
+      description: Error con mensaje legible en español
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string, example: 'La sala indicada no existe.' }

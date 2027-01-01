@@ -76,11 +76,12 @@ test('GET /reservations lists that day across all rooms', async () => {
   assert.deepEqual((await get('/reservations?date=2027-03-03')).body, []);
 });
 
-test('GET /reservations without a valid date answers 400', async () => {
+test('GET /reservations without a valid date answers 400 with a message for each case', async () => {
   for (const path of ['/reservations', '/reservations?date=2027-02-30', '/reservations?date=10-03-2027']) {
     const { status, body } = await get(path);
     assert.equal(status, 400, path);
     assert.equal(typeof body.error, 'string');
+    assert.match(body.error, /no es válida/, path);
   }
 });
 
@@ -112,6 +113,14 @@ test('malformed JSON in POST /reservations answers 400', async () => {
   });
   assert.equal(status, 400);
   assert.equal(typeof body.error, 'string');
+});
+
+test('a body over 10 KB answers 400 and stores nothing', async () => {
+  const date = '2027-03-11';
+  const { status, body } = await post('/reservations', booking(date, { reservedBy: 'x'.repeat(11 * 1024) }));
+  assert.equal(status, 400);
+  assert.match(body.error, /10 KB/);
+  assert.deepEqual((await get(`/reservations?date=${date}`)).body, []);
 });
 
 test('POST /reservations for an unknown room answers 404 and stores nothing', async () => {
@@ -170,8 +179,24 @@ test('errors 400, 404 and 405 carry a JSON error body', async () => {
   assert.equal(wrongMethodOnHealth.status, 405);
 });
 
-test('every response carries the CORS origin header', async () => {
-  for (const response of [await get('/rooms'), await get('/reservations'), await get('/nope')]) {
+test('every response carries the CORS origin header, whatever the method and status', async () => {
+  const date = '2027-03-09';
+  const created = await post('/reservations', booking(date));
+  const responses = [
+    await get('/rooms'),
+    await get('/reservations'),
+    await get('/nope'),
+    created,
+    await post('/reservations', booking(date, { startTime: '10:30', endTime: '11:30' })),
+    await post('/reservations', booking(date, { endTime: '09:00' })),
+    await request(`/reservations/${created.body.id}`, { method: 'DELETE' }),
+    await request('/reservations/does-not-exist', { method: 'DELETE' }),
+  ];
+  assert.deepEqual(
+    responses.map((response) => response.status),
+    [200, 400, 404, 201, 409, 400, 204, 404],
+  );
+  for (const response of responses) {
     assert.equal(response.headers.get('access-control-allow-origin'), '*');
   }
 });

@@ -139,3 +139,9 @@ La API MUST validar todo lo recibido: fecha `YYYY-MM-DD` real, `HH:MM` de 00:00 
 - **WHEN** un cliente envía a `POST /reservations` un cuerpo que no es JSON válido
 - **THEN** recibe 400 con `{ "error": "..." }`
 - Validación: `test/server.test.js` (caso cuerpo malformado) y `npm test`
+
+#### Scenario: AC-18 Cuerpo demasiado grande
+
+- **WHEN** un cliente envía a `POST /reservations` un cuerpo de más de 10 KB
+- **THEN** recibe 400 con `{ "error": "..." }` sin leer el resto del cuerpo en memoria y la reserva no se guarda
+- Validación: `test/server.test.js` (caso cuerpo demasiado grande) y `npm test`

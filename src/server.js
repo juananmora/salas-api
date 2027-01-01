@@ -4,6 +4,9 @@ import { isValidDate, parseReservation } from './validation.js';
 
 const cors = { 'Access-Control-Allow-Origin': '*' };
 
+// Límite del cuerpo de las peticiones (AC-18): por encima, se descarta sin acumularlo en memoria.
+const MAX_BODY_BYTES = 10 * 1024;
+
 const send = (res, status, body) => {
   res.writeHead(status, {
     ...cors,
@@ -27,11 +30,24 @@ const sendPreflight = (res) => {
 const readJson = (req) =>
   new Promise((resolve) => {
     let raw = '';
+    let size = 0;
+    let tooLarge = false;
     req.setEncoding('utf8');
     req.on('data', (chunk) => {
+      if (tooLarge) return;
+      size += Buffer.byteLength(chunk);
+      if (size > MAX_BODY_BYTES) {
+        tooLarge = true;
+        raw = '';
+        return;
+      }
       raw += chunk;
     });
     req.on('end', () => {
+      if (tooLarge) {
+        resolve({ error: 'El cuerpo supera el tamaño máximo de 10 KB.' });
+        return;
+      }
       try {
         resolve({ value: JSON.parse(raw) });
       } catch {
@@ -43,7 +59,7 @@ const readJson = (req) =>
 const listReservations = (req, res, url, store) => {
   const date = url.searchParams.get('date');
   if (!isValidDate(date)) {
-    return sendError(res, 400, 'La fecha es obligatoria: usa el formato YYYY-MM-DD y una fecha real.');
+    return sendError(res, 400, 'Falta la fecha o no es válida: usa el formato YYYY-MM-DD y una fecha real.');
   }
   return send(res, 200, store.listReservationsByDate(date));
 };
