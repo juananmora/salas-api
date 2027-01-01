@@ -16,7 +16,12 @@ const send = (res, status, body) => {
   res.end(JSON.stringify(body));
 };
 
-const sendError = (res, status, error) => send(res, status, { error });
+// code solo se añade cuando se pasa: los errores existentes conservan su cuerpo.
+const sendError = (res, status, error, code) =>
+  send(res, status, code === undefined ? { error } : { error, code });
+
+const sendRoomNotFound = (res) =>
+  sendError(res, 404, 'La sala indicada no existe.', 'SALA_NO_ENCONTRADA');
 
 const sendPreflight = (res) => {
   res.writeHead(204, {
@@ -85,6 +90,19 @@ const createReservation = async (req, res, url, store) => {
   return send(res, 201, store.addReservation(parsed.value));
 };
 
+// Un id mal codificado (p. ej. %E0%A4%A) no es un error del servidor: es una sala que no existe.
+const getRoom = (req, res, roomId, store) => {
+  let id;
+  try {
+    id = decodeURIComponent(roomId);
+  } catch {
+    return sendRoomNotFound(res);
+  }
+  const room = store.findRoom(id);
+  if (!room) return sendRoomNotFound(res);
+  return send(res, 200, room);
+};
+
 const removeReservation = (req, res, id, store) => {
   if (!store.removeReservation(id)) return sendError(res, 404, 'No existe ninguna reserva con ese id.');
   res.writeHead(204, cors);
@@ -92,6 +110,10 @@ const removeReservation = (req, res, id, store) => {
 };
 
 const routeFor = (pathname, { version, environment, store }) => {
+  const roomId = /^\/rooms\/([^/]*)$/.exec(pathname)?.[1];
+  if (roomId !== undefined) {
+    return { GET: (req, res) => getRoom(req, res, roomId, store) };
+  }
   const reservationId = /^\/reservations\/([^/]+)$/.exec(pathname)?.[1];
   if (reservationId !== undefined) {
     return { DELETE: (req, res) => removeReservation(req, res, reservationId, store) };

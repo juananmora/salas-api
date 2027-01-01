@@ -51,6 +51,41 @@ test('GET /rooms lists the three sample rooms', async () => {
   }
 });
 
+test('GET /rooms/:id answers the room in the same shape as the list (AC-01, AC-02)', async () => {
+  const { status, body } = await get('/rooms/room-1');
+  assert.equal(status, 200);
+  assert.deepEqual(body, { id: 'room-1', name: 'Sala Aurora', capacity: 4 });
+  const listed = (await get('/rooms')).body.find((room) => room.id === 'room-2');
+  assert.deepEqual((await get('/rooms/room-2')).body, listed);
+});
+
+test('GET /rooms/:id for an unknown room answers 404 with a Spanish error and code (AC-03)', async () => {
+  const { status, body } = await get('/rooms/room-999');
+  assert.equal(status, 404);
+  assert.equal(body.error, 'La sala indicada no existe.');
+  assert.equal(body.code, 'SALA_NO_ENCONTRADA');
+});
+
+test('GET /rooms/:id with an empty or malformed id answers 404 and never 500 (AC-04, AC-05)', async () => {
+  for (const path of ['/rooms/', '/rooms/%E0%A4%A']) {
+    const { status, body } = await get(path);
+    assert.equal(status, 404, path);
+    assert.equal(body.code, 'SALA_NO_ENCONTRADA', path);
+  }
+});
+
+test('errors without a code keep their body: only room-not-found carries one (AC-06)', async () => {
+  const { status, body } = await get('/reservations');
+  assert.equal(status, 400);
+  assert.deepEqual(Object.keys(body), ['error']);
+});
+
+test('findRoom returns a copy, so callers cannot change the store', () => {
+  const store = createStore();
+  store.findRoom('room-1').capacity = 99;
+  assert.equal(store.findRoom('room-1').capacity, 4);
+});
+
 test('a valid reservation is created and shows on its day', async () => {
   const date = '2027-03-01';
   const created = await post('/reservations', booking(date, { id: 'client-chosen' }));
