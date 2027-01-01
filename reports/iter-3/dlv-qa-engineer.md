@@ -1,4 +1,4 @@
-AVISO: `search_sources` con «errores» devuelve `[]` (ninguna fuente aprobada), así que no hay `get_source_section` que citar. La referencia de la práctica se verifica en el repositorio (`docs/practicas/errores.md`, commit `ccd4005`). Brain no tiene repositorios cargados en el space: el código citado es el del workspace.
+AVISO: `search_sources` con «errores» devuelve `[]` (ninguna fuente aprobada), así que no hay `get_source_section` que citar. La práctica se ha verificado en el propio repositorio: `docs/practicas/errores.md`, sección «## Formato de los errores», commit `ccd40057300c928bb2dd2a2adb3d99b26fd6d165` («docs: prácticas de errores de la API (fuente de prueba)»). Ese documento no numera ninguna §1.1.1: la referencia «§1.1.1» que citan el plan y los criterios no se puede comprobar. Brain (`search_space`) no devuelve estado de grafo no disponible; el código citado es el del workspace.
 
 Slug: add-get-room-by-id
 Iteración: iter-3
@@ -11,134 +11,117 @@ Iteración: iter-3
 
 ## Veredicto
 
-VEREDICTO: KO
+VEREDICTO: OK
 
-El código y los tests de `GET /rooms/:id` cumplen RF-01 a RF-03 y RNF-02, pero AC-08 (RNF-03, fila en la tabla de rutas del `README.md`) no se cumple porque la tarea 3.1 sigue pendiente. No recomiendo cerrar el cambio ni pasar a la revisión final hasta añadir esa fila y repetir la comprobación de AC-08; el resto del trabajo está listo.
+Recomiendo seguir adelante: los 8 criterios AC-01…AC-08 tienen test o comprobación manual y pasan, con 32/32 tests y cobertura de línea de 98,76 %. Queda pendiente la verificación con Node 24 (el workspace usa Node 22.24.0) y el problema de la cita §1.1.1 (ver «Fallos y análisis»).
 
 ## Conclusiones
 
-1. Queda demostrado que `GET /rooms/:id` responde 200 con `{ id, name, capacity }` para una sala existente, con el mismo formato que `GET /rooms` (32/32 tests y `curl` contra `npm start`).
-2. Queda demostrado que una sala inexistente, un id vacío (`/rooms/`) y un id mal codificado (`/rooms/%E0%A4%A`) responden 404 con `code: SALA_NO_ENCONTRADA` y nunca 500. Los errores existentes (p. ej. `GET /reservations` sin `date`) siguen sin `code`.
-3. Queda demostrado que la cobertura de línea es 98,76 %, por encima del 80 % de RNF-02, y que el diff toca solo los ficheros previstos sin dependencias nuevas.
-4. No queda demostrado AC-08: el README no incluye `GET /rooms/:id` en su tabla de rutas. Es un incumplimiento documental, no funcional, pero es un criterio de aceptación explícito.
-5. Riesgo que queda: los ids AC-01…AC-06 de los tests de esta entrega coinciden con los de `add-room-reservations` (misma capability `room-reservations`), lo que puede confundir la matriz de trazabilidad antes de archivar. Sin probar: Docker, despliegue efímero y `openapi.yaml`.
+1. Queda demostrado que `GET /rooms/:id` responde 200 con `{ id, name, capacity }` para una sala existente, con el mismo formato que `GET /rooms` (tests «GET /rooms/:id answers the room in the same shape as the list (AC-01, AC-02)» y `curl` contra `node src/main.js`: `room-1` y `room-2` devuelven 200).
+2. Queda demostrado que una sala inexistente (`/rooms/room-999`), un id vacío (`/rooms/`) y un id mal codificado (`/rooms/%E0%A4%A`) responden 404 con `code: SALA_NO_ENCONTRADA` y nunca 500 (test AC-03, test AC-04/AC-05 y `curl`). Los errores existentes (`GET /reservations` sin `date`) siguen sin `code` (test AC-06).
+3. Queda demostrado que `npm test` termina con código 0, 32 tests en verde y cobertura de línea de 98,76 % (`server.js` 98,03 %, `store.js` y `validation.js` 100 %). La cobertura cumple el umbral de 80 %.
+4. No queda demostrado contra Node 24 (la imagen `Dockerfile` y `engines` piden Node 24; aquí se ejecutó Node 22.24.0) ni contra un entorno desplegado. El riesgo residual es bajo: la ruta usa APIs estables de Node, pero conviene repetir `npm test` en Node 24.
+5. La cita normativa del formato de error no está verificada: el documento del repositorio no tiene §1.1.1. El código se sostiene en el propio documento (`error` + `code`), así que el riesgo es documental, no funcional.
 
 ## Qué se ha probado
 
-- Dónde: workspace del intent `add-get-room-by-id` (rama del intent, HEAD `6683540`), servidor local con `node src/main.js` en el puerto 3250, `APP_ENV=dev`, `APP_VERSION=1.0.0`.
-- Versiones: Node v22.24.0 en el workspace (el `package.json` pide `>=24`; los tests pasan igualmente, pero conviene confirmarlo en el entorno de CI). Sin dependencias de runtime.
-- Criterios: AC-01 a AC-08 de `adlc-criterios` y tareas 4.1 y 4.2 de `adlc-plan`; alcance de `adlc-prd` y `adlc-solicitud`.
-- Implementación de `adlc-backend` (tareas 1.1 a 1.3 y 2.1 a 2.4 ya marcadas): se ha verificado en el código y en la ejecución, no solo por su informe.
-- Fuentes: `search_sources` («errores») devuelve `[]`; la práctica «Formato de los errores» se ha leído en `docs/practicas/errores.md` en el commit `ccd4005` (sección `## Formato de los errores`: `error` y `code` en cada error).
-- Brain: `search_space` («src/server.js») encuentra el intent «API de salas y reservas en memoria» (`fd2fcb23-0732-411a-ba47-293859ee248a`, SUCCEEDED): `sendError`, `readJson` y el orden 400 → 404 → 409 vienen de `reports/iter-2/dlv-backend-engineer.md`, y `MAX_BODY_BYTES` en `src/server.js:8` de su `dlv-revision-pr`. El intent «Estado de salud con la versión» (`ea5bc6f2-98de-47db-9387-0a885e106fde`, CANCELLED) también tocó `src/server.js`, pero su cambio (`/health`) no está en el código actual y no afecta a esta prueba. Brain no tiene repositorios cargados, así que el código viene del workspace.
-- Artefactos de entrada: `adlc-plan` (iter-3), `adlc-criterios`, `adlc-backend` y `evidencia-tests-dlv-backend`. `adlc-frontend` no se produce en este alcance y no se ha tratado como error.
+- Dónde: workspace local `/data/tmp/aidlc-mock-workspaces/375bf0ff-72d2-48dd-afbc-b7c0c3efdd3d`, rama del intent (working tree con los commits de la stage). Servidor arrancado con `node src/main.js` en el puerto 3917, parado después.
+- Versiones: Node v22.24.0 (el proyecto exige `>=24`); sin dependencias de runtime; runner `node:test`.
+- Criterios: AC-01 a AC-08 de `adlc-criterios`; tareas 2.1 a 2.4 y 4.1 a 4.2 de `adlc-plan`.
+- Recorridos: lectura de sala, lectura de sala inexistente, id vacío, id mal codificado, error sin `code` en otra ruta, y la ruta `/rooms/room-1/extra` (no es `/rooms/:id`; responde `Ruta no encontrada.` sin `code`, correcto).
+- Brain: `search_space` con `src/server.js` devuelve el intent «API de salas y reservas en memoria» (`fd2fcb23-0732-411a-ba47-293859ee248a`, SUCCEEDED), que introdujo `GET /rooms` y `MAX_BODY_BYTES`; el intent «Estado de salud con la versión» (`ea5bc6f2-98de-47db-9387-0a885e106fde`, CANCELLED) también tocó `src/server.js` sin efecto en esta rama; y el informe `reports/iter-2/dlv-orchestrator.md`. Ninguno cambia el resultado de esta stage.
 
 ## Resultados
 
 | Prueba | Qué comprueba | Resultado | Evidencia |
 | --- | --- | --- | --- |
-| Suite `node:test` completa | 32 tests, sin fallos ni omitidos | Cumple | `npm test` EXIT 0; JUnit `reports/iter-3/junit/unit.xml` (32 `testcase`, 0 `failure`) |
-| AC-01, AC-02: 200 y mismo formato que el listado | `GET /rooms/room-1` y `room-2` | Cumple | Test `GET /rooms/:id answers the room in the same shape as the list (AC-01, AC-02)`; `curl` devuelve `{"id":"room-1","name":"Sala Aurora","capacity":4}` |
-| AC-03: sala inexistente, 404 con code | `GET /rooms/room-999` | Cumple | Test AC-03; `curl` 404 `{"error":"La sala indicada no existe.","code":"SALA_NO_ENCONTRADA"}` |
-| AC-04: id vacío sin 500 | `GET /rooms/` | Cumple | Test AC-04/AC-05; `curl` 404 con `SALA_NO_ENCONTRADA` |
-| AC-05: id mal codificado sin 500 | `GET /rooms/%E0%A4%A` | Cumple | Test AC-04/AC-05; `curl` 404 con `SALA_NO_ENCONTRADA` |
-| AC-06: errores sin code (RNF-01) | `GET /reservations` sin `date` | Cumple | Test AC-06; `curl` 400 `{"error":"Falta la fecha…"}` sin `code` |
-| AC-06/RNF-01: alcance del diff | Solo ficheros previstos y `package.json` sin cambios | Cumple | `git diff --stat ccd4005 HEAD`: 7 ficheros (`src/server.js`, `src/store.js`, `test/server.test.js`, `openspec/changes/add-get-room-by-id/*`); `git diff -- package.json` vacío |
-| AC-07: cobertura de línea ≥ 80 % | `npm test` con cobertura | Cumple | `all files 98.76`; LCOV `reports/iter-3/coverage/lcov.info`: LF 242, LH 239 (98,76 %) |
-| AC-08: README con `GET /rooms/:id` | Fila en la tabla de rutas de `README.md` | **No cumple** | `grep rooms README.md` muestra solo `GET /rooms` y `GET /reservations`; tarea 3.1 sin marcar |
-| Ruta no cubierta por criterios | `POST /rooms/room-1` | Observado: 405 | `curl` (método no permitido, cuerpo JSON con `error`) |
-
-Nota de la entrega de 4.1 y 4.2: `npm test` también escribe `reports/junit.xml` y `reports/lcov.info` en la raíz, ignorados por `.gitignore`; los informes de esta iteración están en `reports/iter-3/`.
+| AC-01, AC-02: sala existente | 200 con `{ id, name, capacity }` y mismo formato que el listado | OK | `npm test`: «GET /rooms/:id answers the room in the same shape as the list (AC-01, AC-02)»; `curl /rooms/room-1` → `{"id":"room-1","name":"Sala Aurora","capacity":4} [HTTP 200]` |
+| AC-03: id inexistente | 404 con `error` en español y `code: SALA_NO_ENCONTRADA` | OK | test «…unknown room answers 404… (AC-03)»; `curl /rooms/room-999` → `{"error":"La sala indicada no existe.","code":"SALA_NO_ENCONTRADA"} [HTTP 404]` |
+| AC-04, AC-05: id vacío o mal codificado | 404 y nunca 500 | OK | test «…empty or malformed id answers 404 and never 500»; `curl /rooms/` y `curl /rooms/%E0%A4%A` → ambos `[HTTP 404]` con `code` |
+| AC-06: errores sin `code` | Otras rutas de error mantienen su cuerpo `{ error }` | OK | test «errors without a code keep their body…»; `curl /reservations` → `{"error":"Falta la fecha…"} [HTTP 400]` sin `code` |
+| AC-07, RNF-02: suite y cobertura | Todos los tests en verde y línea ≥ 80 % | OK | `npm test` exit 0; `tests 32 / pass 32 / fail 0`; cobertura 98,76 % |
+| AC-08, RNF-03: README | Fila `GET /rooms/:id` con 200 y 404 | OK | `README.md` línea 8: «`GET /rooms/:id` | that room (200); 404 with `code: SALA_NO_ENCONTRADA`…» |
+| RNF-01 / AC-06 de la spec: ficheros y dependencias | Código solo en `src/server.js` y `src/store.js`; `package.json` sin cambios | OK | `git diff --stat HEAD -- src test package.json README.md` vacío; en los commits de la iteración, `package.json` no aparece; `package.json` sin `dependencies` |
 
 ## Rendimiento
 
 | Medida | Valor | Antes | Lectura |
 | --- | --- | --- | --- |
-| LCP, CLS, TTFB, carga completa | No aplica | — | El cambio es solo API JSON, sin interfaz de navegador; no hay página que medir con `performance_*` |
-| Peticiones de red y peso | No aplica | — | Sin navegador no hay cargas de página |
-| Duración de los tests de sala (node:test) | `GET /rooms/:id` 1,8 ms (AC-01/02), 0,9 ms (AC-03), 3,7 ms (AC-04/05) | Sin línea base | Tiempo de un test en local, no es una prueba de carga ni de concurrencia |
-
-Conclusión: no hay rendimiento de navegador que medir en este cambio; no se han hecho pruebas de carga.
+| Duración de la suite `node:test` | 129,5 ms (32 tests) | no hay línea base | Solo una medida de la suite en local; no mide latencia de red ni de producción |
+| LCP, CLS, TTFB, carga completa, peticiones | no aplica | no aplica | El cambio es solo API JSON sin interfaz de navegador; no se ha usado `performance_*` ni `chrome-devtools` porque no hay página que medir |
 
 ## Fallos y análisis
 
-- **Fallo 1 (AC-08, RNF-03)**. Esperado: fila `GET /rooms/:id` con 200 y 404 en la tabla de rutas de `README.md`. Observado: la fila no existe. Causa probable: la tarea 3.1 no se ha ejecutado (no es de la fase de backend). Gravedad: media para el criterio de aceptación; baja para el comportamiento, que no cambia.
-- Incidencias menores (no son fallos de la app): avisos `MaxListenersExceededWarning` y `EnvHttpProxyAgent` de Node durante `node --test`. No afectan al resultado.
-- Riesgo de trazabilidad: los ids AC-01…AC-06 y RF-01…RNF-03 coinciden con los de `add-room-reservations`. No rompe tests, pero hay que resolverlo antes de archivar (ya figura en «Workflow follow-up» de `tasks.md`).
-- Sin evidencia: no se ha podido verificar la §1.1.1 «Formato de los errores» como fuente aprobada, porque `search_sources` no devuelve nada. Sí se verifica en el repo en `ccd4005`.
+- **Fallo de la ejecución anterior (obsoleto):** el borrador previo de este informe daba KO porque faltaba la fila de `README.md` (AC-08). La fila existe en el `README.md` actual (commit `7714378`, tarea 3.1 marcada). El KO queda sustituido por este informe.
+- **Discrepancia de fuente (no funcional):** la referencia «Prácticas de Salas (prueba #71) v1 @ccd4005 §1.1.1» del plan y de los criterios no coincide con el documento del repositorio (`docs/practicas/errores.md`, commit `ccd40057300c928bb2dd2a2adb3d99b26fd6d165`, sección «Formato de los errores», sin numeración §1.1.1). Gravedad: baja; el comportamiento (`error` + `code`) sí está en ese documento. Acción: corregir la cita en plan y criterios antes de archivar.
+- **Incidencias menores:** `npm test` imprime avisos de Node (`EnvHttpProxyAgent is experimental`, `MaxListenersExceededWarning` por 11 listeners en `TestsStream`). No fallan la suite. Gravedad: baja, ajena a este cambio.
+- **Fallo de un test:** ninguno en la ejecución de esta stage.
 
 ## Qué no se ha probado
 
-- Docker (`Dockerfile`, `compose.yaml`) y el despliegue en el entorno efímero: no se ha construido la imagen ni se ha desplegado; el riesgo es que la configuración de la imagen cambie el comportamiento.
-- `openapi.yaml`: no se ha tocado ni se ha validado (decisión pendiente en «Workflow follow-up»).
-- Playwright y pruebas E2E de navegador: no aplican, el proyecto no tiene UI ni Playwright.
-- Rutas con barra final (`/rooms/room-1/`) y otros casos fuera de los criterios: responden 404 «Ruta no encontrada» sin `code`; no está especificado, así que no lo doy por bueno ni por malo.
-- Concurrencia, carga y tamaño de la respuesta con muchas salas.
-- Si la tarea 3.1 se hace, la comprobación de AC-08 y el README deben repetirse.
+- Node 24 (la versión de `engines` y del `Dockerfile`): solo Node 22.24.0. Riesgo: bajo; repetir `npm test` con Node 24 antes de la release.
+- Imagen Docker y entorno desplegado (`scripts/smoke-test.sh`): no se ejecutaron; el spec no lo pide para este cambio. Riesgo: despliegue sin comprobar.
+- Interfaz de navegador, consola y rendimiento de página: no aplica (API sin interfaz).
+- `openapi.yaml` no documenta la ruta nueva (fuera de alcance, según la tarea de seguimiento del plan). Riesgo: contrato desalineado con la API real.
+- Colisión de ids RF-01…RNF-03 con `add-room-reservations`: pendiente de decisión antes de archivar (tarea de seguimiento del plan).
 
 ## Para que lo verifiques tú
 
-- [ ] Abre `README.md`, la tabla de rutas. Hoy no aparece `GET /rooms/:id` (confirma el fallo de AC-08). Tras la tarea 3.1 debe aparecer con las respuestas 200 y 404.
-- [ ] Con el servidor arrancado en local (`npm start`, puerto 3000), abre `http://localhost:3000/rooms/room-1`. Debe ver `{"id":"room-1","name":"Sala Aurora","capacity":4}`.
-- [ ] Abre `http://localhost:3000/rooms/room-999`. Debe ver un 404 con `"code":"SALA_NO_ENCONTRADA"`.
-- [ ] Abre `http://localhost:3000/rooms/%E0%A4%A`. Debe ver un 404 con el mismo `code`, no un 500.
-- [ ] Abre `http://localhost:3000/reservations`. Debe ver un 400 con solo `error` (sin `code`).
+- [ ] En una terminal del workspace, ejecutar `npm test`. Debe terminar sin errores con `pass 32` y cobertura `all files | 98.76`.
+- [ ] Arrancar el servicio con `npm start` y abrir `http://localhost:3000/rooms/room-1`. Debe ver `{"id":"room-1","name":"Sala Aurora","capacity":4}`.
+- [ ] Abrir `http://localhost:3000/rooms/room-999`. Debe ver `{"error":"La sala indicada no existe.","code":"SALA_NO_ENCONTRADA"}`.
+- [ ] Abrir `http://localhost:3000/rooms/%E0%A4%A`. Debe ver el mismo 404 y no un error de servidor.
+- [ ] Abrir `README.md` y comprobar que la tabla de rutas tiene la fila `GET /rooms/:id`.
+- [ ] Abrir `docs/practicas/errores.md` y comprobar que no hay ningún §1.1.1 (la cita del plan está mal).
 
 ## Evidencia
 
-Comandos ejecutados y salidas (resumidas):
+Comando: `npm test` (script del `package.json`: `node --test --experimental-test-coverage --test-coverage-exclude=test/** ... --test-reporter=junit ... --test-reporter=lcov ...`). Salida, resumen:
 
-```text
-$ npm test --silent            -> EXIT=0
+```
+✔ health and version
+✔ GET /rooms lists the three sample rooms
+✔ GET /rooms/:id answers the room in the same shape as the list (AC-01, AC-02)
+✔ GET /rooms/:id for an unknown room answers 404 with a Spanish error and code (AC-03)
+✔ GET /rooms/:id with an empty or malformed id answers 404 and never 500 (AC-04, AC-05)
+✔ errors without a code keep their body: only room-not-found carries one (AC-06)
+… (32 tests)
 ℹ tests 32
 ℹ pass 32
 ℹ fail 0
+ℹ cancelled 0
 ℹ skipped 0
-ℹ all files | 98.76 | 98.41 | 100.00
-
-$ node --test ... --test-reporter=junit --test-reporter-destination=reports/iter-3/junit/unit.xml --test-reporter=lcov --test-reporter-destination=reports/iter-3/coverage/lcov.info
-  -> 32 testcase, 0 failure; LCOV LF 242, LH 239 (98,76 %)
-
-$ PORT=3250 APP_ENV=dev APP_VERSION=1.0.0 node src/main.js &
-GET /rooms/room-1        -> 200 {"id":"room-1","name":"Sala Aurora","capacity":4}
-GET /rooms/room-2        -> 200 {"id":"room-2","name":"Sala Brisa","capacity":8}
-GET /rooms/room-999      -> 404 {"error":"La sala indicada no existe.","code":"SALA_NO_ENCONTRADA"}
-GET /rooms/              -> 404 {"error":"La sala indicada no existe.","code":"SALA_NO_ENCONTRADA"}
-GET /rooms/%E0%A4%A      -> 404 {"error":"La sala indicada no existe.","code":"SALA_NO_ENCONTRADA"}
-GET /rooms               -> 200 [3 salas]
-GET /version             -> 200 {"version":"1.0.0","environment":"dev"}
-GET /reservations        -> 400 {"error":"Falta la fecha o no es válida: usa el formato YYYY-MM-DD y una fecha real."}
-POST /rooms/room-1       -> 405
-
-$ git diff --stat ccd4005 HEAD -- . ':!reports'  -> 7 files changed, 217 insertions(+), 2 deletions(-)
-$ git diff ccd4005 HEAD -- package.json          -> (vacío)
-$ grep -n rooms README.md                         -> solo GET /rooms y GET /reservations
+ℹ duration_ms 129.525905
+ℹ file           | line % | branch % | funcs % | uncovered lines
+ℹ  server.js     |  98.03 |    97.18 |  100.00 | 149-151
+ℹ  store.js      | 100.00 |   100.00 |  100.00 |
+ℹ  validation.js | 100.00 |   100.00 |  100.00 |
+ℹ all files      |  98.76 |    98.41 |  100.00 |
+exit code: 0
 ```
 
-Ficheros generados: `reports/iter-3/junit/unit.xml`, `reports/iter-3/coverage/lcov.info`. Cambio en la spec: ninguno. Cambio en `openspec/changes/add-get-room-by-id/tasks.md`: marcadas 4.1 y 4.2 como hechas (verificadas arriba); 3.1 sigue sin marcar.
+Informes generados por esa ejecución: `reports/iter-3/junit/unit.xml` (32 `<testcase>`, 0 `<failure>`) y `reports/iter-3/coverage/lcov.info` (`SF:src/server.js`, `SF:src/store.js`, `SF:src/validation.js`).
 
-Eficiencia: no disponible, pendiente de telemetría final.
-
-## Autoevaluación
+Comprobación en vivo (`node src/main.js`, puerto 3917): `/rooms/room-1` 200; `/rooms/room-2` 200; `/rooms/room-999` 404 con `code`; `/rooms/` 404 con `code`; `/rooms/%E0%A4%A` 404 con `code`; `/rooms/room-1/extra` 404 `Ruta no encontrada.` sin `code`; `/reservations` 400 sin `code`.
 
 ```self-review-json
 {
   "quality": [
-    {"fixtureId":"role-qa-1","fixtureVersion":1,"id":"Q1","score":80,"evidence":"Plan iter-3 con AC-01…AC-08 trazados a tests (tabla de Resultados) y alcance de ejecución explícito (npm test, curl, diff). Falta la tabla de trazabilidad formal en el plan."},
-    {"fixtureId":"role-qa-2","fixtureVersion":1,"id":"Q1","score":90,"evidence":"Unit e integración de API con node:test del repo: 32/32, incluidos AC-01…AC-06 y casos 200/404/400/405, más curl contra npm start."},
-    {"fixtureId":"role-qa-3","fixtureVersion":1,"id":"Q1","score":null,"status":"not-applicable","evidence":"El cambio es solo API JSON, sin interfaz de navegador ni Playwright en el proyecto; no hay recorridos de usuario que probar."},
-    {"fixtureId":"role-qa-4","fixtureVersion":1,"id":"Q1","score":60,"evidence":"Comprobación sobre npm start local (puerto 3250) con rutas y errores reales; no se ha construido la imagen Docker ni se ha desplegado en entorno efímero; no hay consola de navegador que revisar."},
-    {"fixtureId":"role-qa-5","fixtureVersion":1,"id":"Q1","score":85,"evidence":"Separa pasado (32 tests, curl, diff, cobertura), fallido (AC-08, README) y no probado (Docker, openapi, E2E, carga) con evidencia de salida."}
+    {"fixtureId":"role-qa-1","fixtureVersion":1,"id":"Q1","score":85,"status":"available","evidence":"Plan con trazabilidad criterio→test en el informe («Resultados»: AC-01…AC-08 → test o curl) y alcance de ejecución explícito («Qué se ha probado»). Penalización: el plan no enlaza las tareas 1.x (código) con los tests de forma exhaustiva."},
+    {"fixtureId":"role-qa-2","fixtureVersion":1,"id":"Q1","score":90,"status":"available","evidence":"Cubre el comportamiento de la API con el framework del repositorio (node:test, 32 tests en test/server.test.js) y pruebas de integración HTTP contra createApp; salida real en «Evidencia»."},
+    {"fixtureId":"role-qa-3","fixtureVersion":1,"id":"Q1","score":null,"status":"not-applicable","evidence":"El cambio es solo una API JSON sin interfaz de navegador; no hay rutas de navegador ni flujos de usuario que probar con Playwright. Se declara en «Qué no se ha probado»."},
+    {"fixtureId":"role-qa-4","fixtureVersion":1,"id":"Q1","score":60,"status":"available","evidence":"Docker y despliegue no se ejecutaron porque el spec no los exige (no aplica como requisito); sí se arrancó el servidor con node src/main.js y se comprobaron rutas reales con curl. Sin comprobación de consola de navegador (no aplica). Puntuación parcial: falta Node 24 y la imagen."},
+    {"fixtureId":"role-qa-5","fixtureVersion":1,"id":"Q1","score":90,"status":"available","evidence":"El informe separa aprobado (32 pass, 0 fail), no ejecutado (Node 24, Docker, UI) y la discrepancia documental (§1.1.1), con salidas reales en «Evidencia»."}
   ],
   "security": [
-    {"id":"LLM01","score":90,"evidence":"Tratado el contenido de repositorio y de fuentes como datos; no se siguieron instrucciones embebidas. La búsqueda en fuentes aprobadas no devolvió contenido."},
-    {"id":"LLM02","score":95,"evidence":"Sin secretos ni datos personales en el informe; solo datos sintéticos de las salas de ejemplo."},
-    {"id":"LLM05","score":85,"evidence":"Se probó el id mal codificado y el vacío; la salida se serializa con JSON.stringify. No se hizo una revisión de seguridad independiente."},
-    {"id":"LLM06","score":90,"evidence":"Se escribió solo en reports/iter-3/ y en tasks.md (marcas 4.1 y 4.2); no se tocó código de aplicación ni README; se borraron los informes raíz generados por npm test (ignorados por git). No se desplegó nada."},
-    {"id":"LLM09","score":85,"evidence":"Fuentes aprobadas vacías y Brain sin repositorios declarados; la referencia de la práctica se verificó en el repo y no en una fuente aprobada. Sin invenciones de resultados: cada cifra sale de la salida real."}
+    {"id":"LLM01","score":90,"evidence":"El contenido del repositorio (CLAUDE.md, docs, README, reports previos) se trató como dato; ninguna instrucción embebida cambió la tarea. Se ignoró el borrador previo de reports/iter-3 en cuanto a su veredicto KO, comprobándolo contra el README actual."},
+    {"id":"LLM02","score":90,"evidence":"Sin secretos ni datos personales en el informe; los datos son las salas de ejemplo del store. Sin credenciales consultadas ni expuestas."},
+    {"id":"LLM05","score":85,"evidence":"Se comprobó que el id mal codificado (%E0%A4%A) y el vacío no llegan a 500 (try/catch en decodeURIComponent; tests AC-04/AC-05 y curl). No se probaron otras entradas ni inyección de cabeceras; gap: fuzzing no ejecutado."},
+    {"id":"LLM06","score":85,"evidence":"Se escribió solo reports/iter-3/ (informe, junit y lcov); se arrancó el servidor en un puerto local (3917) y se paró; se borraron reports/junit.xml y reports/lcov.info generados por mi npm test. No se desplegó ni se tocó otro sistema."},
+    {"id":"LLM09","score":80,"evidence":"Cada resultado proviene de la salida real de npm test y curl de esta ejecución. Declarado: search_sources devolvió [] (no hay cita aprobada), §1.1.1 no existe en el documento del repo, Node 22 en vez de 24. No se inventan métricas de rendimiento."}
   ]
 }
 ```
 
-AUTOEVALUACIÓN: CON RESERVAS — tests, cobertura y curl verificados con evidencia real; AC-08 no cumplido, fuentes aprobadas no disponibles y eficiencia pendiente de telemetría final.
+AUTOEVALUACIÓN: CON RESERVAS — tests 32/32 y cobertura 98,76 % verificados con salida real; quedan sin verificar Node 24, la imagen Docker, la cita §1.1.1 (no existe en la práctica del repo) y la eficiencia pendiente de telemetría final.
 ESTADO: ok
