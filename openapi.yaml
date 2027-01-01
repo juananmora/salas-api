@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: salas-api
+  description: "API de reserva de salas de reuniones."
+  version: '1'
+paths:
+  /api/rooms:
+    get:
+      summary: List them
+      responses:
+        '200':
+          description: All of them
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rooms:
+                    type: array
+                    items: { $ref: '#/components/schemas/Item' }
+  /api/rooms/{id}:
+    get:
+      summary: One of them
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9-]+$' }
+      responses:
+        '200':
+          description: That one
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '404':
+          description: Nothing has that id
+  /health:
+    get:
+      summary: Whether it is up
+      responses:
+        '200': { description: It is up }
+  /version:
+    get:
+      summary: The version running and its environment
+      responses:
+        '200': { description: Version and environment }
+components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
