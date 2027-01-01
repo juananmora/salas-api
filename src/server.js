@@ -103,6 +103,9 @@ const routeFor = (pathname, { version, environment, store }) => {
       return { GET: (req, res) => send(res, 200, { version, environment }) };
     case '/rooms':
       return { GET: (req, res) => send(res, 200, store.listRooms()) };
+    // Exacto y antes de cualquier ruta por id: «count» nunca se trata como id de sala.
+    case '/rooms/count':
+      return { GET: (req, res) => send(res, 200, { count: store.listRooms().length }) };
     case '/reservations':
       return {
         GET: (req, res, url) => listReservations(req, res, url, store),

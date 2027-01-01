@@ -5,11 +5,11 @@ Iteración: iter-3
 
 ## 1. Implementación de GET /rooms/count
 
-- [ ] 1.1 Añadir el caso exacto `'/rooms/count'` en el `switch` de `routeFor` de `src/server.js`, con `GET` que responde `{ count: store.listRooms().length }` con 200, sin regex y sin pasar por `/rooms/:id` (RF-01, RF-02)
+- [x] 1.1 Añadir el caso exacto `'/rooms/count'` en el `switch` de `routeFor` de `src/server.js`, con `GET` que responde `{ count: store.listRooms().length }` con 200, sin regex y sin pasar por `/rooms/:id` (RF-01, RF-02)
   - Verificación: `npm test` pasa con el test de 1.2; inspección de que el caso va en el `switch` y ninguna regex de `/rooms/:id` captura `count` antes
-- [ ] 1.2 Test de `GET /rooms/count` en `test/server.test.js`: 200 con `{ count: 3 }` con el almacén inicial, sin 404 (RF-01, RF-02; AC-01, AC-02)
+- [x] 1.2 Test de `GET /rooms/count` en `test/server.test.js`: 200 con `{ count: 3 }` con el almacén inicial, sin 404 (RF-01, RF-02; AC-01, AC-02)
   - Verificación: `npm test` ejecuta el caso «GET /rooms/count» y pasa
-- [ ] 1.3 Test de `POST /rooms/count` en `test/server.test.js`: 405 con `{ error }` en español (RF-03; AC-03)
+- [x] 1.3 Test de `POST /rooms/count` en `test/server.test.js`: 405 con `{ error }` en español (RF-03; AC-03)
   - Verificación: `npm test` ejecuta el caso de método no permitido y pasa
 
 ## 2. Documentación

@@ -51,6 +51,18 @@ test('GET /rooms lists the three sample rooms', async () => {
   }
 });
 
+test('GET /rooms/count answers 200 with the number of rooms, not a 404 (AC-01, AC-02)', async () => {
+  const { status, body } = await get('/rooms/count');
+  assert.equal(status, 200);
+  assert.deepEqual(body, { count: 3 });
+});
+
+test('POST /rooms/count answers 405 with a Spanish error (AC-03)', async () => {
+  const { status, body } = await request('/rooms/count', { method: 'POST' });
+  assert.equal(status, 405);
+  assert.equal(body.error, 'Método no permitido en esta ruta.');
+});
+
 test('a valid reservation is created and shows on its day', async () => {
   const date = '2027-03-01';
   const created = await post('/reservations', booking(date, { id: 'client-chosen' }));
