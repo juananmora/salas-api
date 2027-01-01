@@ -25,7 +25,7 @@ Iteración: iter-3
 
 ## 3. Documentación
 
-- [ ] 3.1 Añadir `GET /rooms/:id` a la tabla de rutas de `README.md` con sus respuestas 200 y 404 (RNF-03)
+- [x] 3.1 Añadir `GET /rooms/:id` a la tabla de rutas de `README.md` con sus respuestas 200 y 404 (RNF-03)
   - Verificación: revisión manual de `README.md`; la tabla incluye la fila nueva
 
 ## 4. Verificación de integración

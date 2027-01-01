@@ -51,7 +51,7 @@ El cambio MUST limitar sus cambios de código a `src/server.js` y `src/store.js`
 #### Scenario: AC-06 Ficheros y dependencias tocados
 
 - **WHEN** se revisa el diff del cambio
-- **THEN** el código modificado está solo en `src/server.js` y `src/store.js`, y `package.json` no cambia en `dependencies`
+- **THEN** el código de producción modificado está solo en `src/server.js` y `src/store.js`; los tests nuevos van en `test/server.test.js` (RNF-02) y la documentación en `README.md` (RNF-03); `package.json` no cambia en `dependencies`
 - Validación: revisión de `git diff --stat` y de `package.json`
 
 ### Requirement: RNF-02 Tests y cobertura
