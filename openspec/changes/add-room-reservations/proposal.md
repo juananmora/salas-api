@@ -20,6 +20,7 @@ Un portal de reserva de salas de reuniones, consumido desde otro origen, necesit
 - RNF-03: Se valida todo lo recibido (fecha real, `HH:MM` 00:00–23:59, cuerpo JSON). Los IDs los genera el servidor.
 - Se mantienen `GET /health` y `GET /version` sin cambios.
 - Se actualizan `README.md` y `openapi.yaml`, que hoy documentan `/api/rooms`.
+- Se actualiza `scripts/smoke-test.sh`, que comprueba `GET /api/rooms` en el despliegue y dejaría de funcionar con la ruta nueva.
 
 ## Capabilities
 
@@ -33,9 +34,10 @@ Un portal de reserva de salas de reuniones, consumido desde otro origen, necesit
 
 ## Impact
 
-- Código: `src/items.js` (sustituido por datos de salas y reservas en memoria), `src/server.js` (rutas nuevas, CORS, validación).
+- Código: `src/store.js` (sustituye a `src/items.js`: salas de ejemplo y reservas en memoria), `src/server.js` (rutas nuevas, CORS, validación).
 - Tests: `test/server.test.js` se reescribe para las rutas nuevas.
 - Documentación: `README.md`, `openapi.yaml`.
+- Scripts: `scripts/smoke-test.sh` pasa a comprobar `GET /rooms`.
 - API: cambia la ruta pública del placeholder; ningún consumidor previo, la web consumidora está en otro repositorio y usará el contrato nuevo.
 - Dependencias, datos y despliegue: sin cambios. Los datos se pierden al reiniciar, esperado por el intent.
 
