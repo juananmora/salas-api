@@ -37,7 +37,7 @@ spec:
           image: __IMAGE__
           ports:
             - name: http
-              containerPort: 3000
+              containerPort: 8080
           env:
             - name: APP_VERSION
               value: __VERSION__
@@ -69,5 +69,5 @@ spec:
     app: salas-api
   ports:
     - name: http
-      port: 3000
+      port: 8080
       targetPort: http

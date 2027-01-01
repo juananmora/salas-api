@@ -82,7 +82,7 @@ pipeline {
           steps {
             // The version the environment answers with, not the one that was asked for.
             sh '''
-              url="http://$COMPONENT.salas-$TARGET.svc:3000/version"
+              url="http://$COMPONENT.salas-$TARGET.svc:8080/version"
               for attempt in $(seq 1 15); do
                 answer=$(curl -s -m 5 "$url" || true)
                 if echo "$answer" | grep -qF "\\"$VERSION\\"" && echo "$answer" | grep -qF "\\"$TARGET\\""; then

@@ -5,6 +5,6 @@ WORKDIR /home/node
 COPY --chown=node:node package.json ./
 COPY --chown=node:node src ./src
 USER 1000
-ENV NODE_ENV=production PORT=3000
-EXPOSE 3000
+ENV NODE_ENV=production PORT=8080
+EXPOSE 8080
 CMD ["node", "src/main.js"]

@@ -2,4 +2,4 @@
 services:
   salas-api:
     build: .
-    ports: ['3000:3000']
+    ports: ['3000:8080']
